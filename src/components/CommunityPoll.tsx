@@ -3,8 +3,8 @@
 import { CheckCircle2, MessageSquareText } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { COMMUNITY_POLL } from "@/data/games";
+import type { PollData } from "@/lib/types";
 
-const STORAGE_KEY = `1pb-poll-${COMMUNITY_POLL.id}`;
 const listeners = new Set<() => void>();
 
 function subscribe(callback: () => void) {
@@ -16,20 +16,28 @@ function subscribe(callback: () => void) {
   };
 }
 
-function getSnapshot(): string | null {
+function getVote(storageKey: string): string | null {
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(storageKey);
   } catch {
     return null;
   }
 }
 
-export function CommunityPoll() {
-  const selectedId = useSyncExternalStore(subscribe, getSnapshot, () => null);
+export function CommunityPoll({ poll = COMMUNITY_POLL }: { poll?: PollData | null }) {
+  const activePoll = poll;
+  const storageKey = activePoll ? `1pb-poll-${activePoll.id}` : "1pb-poll-none";
+  const selectedId = useSyncExternalStore(
+    subscribe,
+    () => getVote(storageKey),
+    () => null
+  );
+
+  if (!activePoll) return null;
 
   const handleVote = (optionId: string) => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, optionId);
+      window.localStorage.setItem(storageKey, optionId);
     } catch {
       // Ignore storage errors
     }
@@ -37,7 +45,7 @@ export function CommunityPoll() {
   };
 
   const totalVotes =
-    COMMUNITY_POLL.options.reduce((sum, opt) => sum + opt.votes, 0) +
+    activePoll.options.reduce((sum, opt) => sum + opt.votes, 0) +
     (selectedId ? 1 : 0);
 
   return (
@@ -48,13 +56,13 @@ export function CommunityPoll() {
       </div>
 
       <h3 className="mt-2 font-display text-xl font-bold leading-snug text-[var(--text-primary)]">
-        {COMMUNITY_POLL.question}
+        {activePoll.question}
       </h3>
 
       <div className="mt-4 space-y-2.5">
-        {COMMUNITY_POLL.options.map((opt) => {
+        {activePoll.options.map((opt) => {
           const votes = opt.votes + (selectedId === opt.id ? 1 : 0);
-          const pct = Math.round((votes / totalVotes) * 100);
+          const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
           const isPicked = selectedId === opt.id;
 
           return (
@@ -99,8 +107,8 @@ export function CommunityPoll() {
 
       <p className="mt-3 text-[11px] text-[var(--text-muted)]">
         {selectedId
-          ? `Oyun kaydedildi · Toplam ${totalVotes} oy (demo sayacı)`
-          : "Oy vermek için bir seçeneğe dokun · İlk oyun senin seçiminle şekillenebilir."}
+          ? `Oyun kaydedildi · Toplam ${totalVotes} oy`
+          : "Oy vermek için bir seçeneğe dokun."}
       </p>
     </section>
   );

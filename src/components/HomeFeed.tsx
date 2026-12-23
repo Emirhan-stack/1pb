@@ -19,14 +19,16 @@ import { NEWS_ARTICLES } from "@/data/news";
 import type { ReelItem } from "@/data/reels";
 import { SPORT_FILTERS, SPORT_META } from "@/data/sports";
 import { TRANSFERS } from "@/data/transfers";
+import type { ScorersGroup } from "@/lib/scorers";
 import type { LiveStandingsGroup } from "@/lib/standings";
 import { useFavoriteTeam } from "@/lib/useFavoriteTeam";
-import type { MatchItem, NewsArticle, SportFilter, TransferItem } from "@/lib/types";
+import type { MatchItem, NewsArticle, PollData, SportFilter, TransferItem } from "@/lib/types";
 import { ColumnsStrip } from "./ColumnsStrip";
 import { CommunityPoll } from "./CommunityPoll";
 import { FavoriteTeamModal } from "./FavoriteTeamModal";
 import { NewsCard } from "./NewsCard";
 import { ReelsStrip } from "./ReelsStrip";
+import { ScorersWidget } from "./ScorersWidget";
 import { InstagramIcon } from "./SocialIcons";
 import { SportBadge } from "./SportBadge";
 import { StandingsWidget } from "./StandingsWidget";
@@ -43,12 +45,16 @@ export function HomeFeed({
   standingsGroups,
   transfers = TRANSFERS,
   reels,
+  scorerGroups = [],
+  activePoll,
 }: {
   articles?: NewsArticle[];
   matches?: MatchItem[];
   standingsGroups?: LiveStandingsGroup[];
   transfers?: TransferItem[];
   reels?: ReelItem[];
+  scorerGroups?: ScorersGroup[];
+  activePoll?: PollData | null;
 }) {
   const [filter, setFilter] = useState<SportFilter>("tumu");
   const [teamModalOpen, setTeamModalOpen] = useState(false);
@@ -94,43 +100,43 @@ export function HomeFeed({
         />
         <div className="halftone-dots absolute inset-0 opacity-40" />
 
-        <div className="relative z-10 grid gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:items-center">
+        <div className="relative z-10 grid gap-5 p-5 sm:gap-8 sm:p-10 lg:grid-cols-12 lg:items-center">
           {/* Left: Featured Story + Brand Punch */}
           <div className="lg:col-span-7">
             <div className="inline-flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#54F514]/40 bg-black/50 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#54F514] backdrop-blur-sm">
-                <Flame className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#54F514]/40 bg-black/50 px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#54F514] backdrop-blur-sm">
+                <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 Bir Pas, Her Şeyi Değiştirebilir
               </span>
               <SportBadge sport={featuredArticle.sport} inverted />
             </div>
 
-            <h1 className="mt-5 font-display text-4xl font-extrabold uppercase leading-[0.98] tracking-tight text-white sm:text-6xl">
+            <h1 className="mt-3.5 sm:mt-5 font-display text-3xl font-extrabold uppercase leading-[0.98] tracking-tight text-white sm:text-6xl">
               {featuredArticle.title}
             </h1>
 
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
+            <p className="mt-2.5 sm:mt-4 max-w-2xl text-[13px] leading-relaxed text-slate-200 sm:text-base line-clamp-3 sm:line-clamp-none">
               {featuredArticle.summary}
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
               <Link
                 href={`/haber/${featuredArticle.slug}`}
-                className="inline-flex items-center gap-2 rounded-full bg-[#54F514] px-6 py-3 text-sm font-extrabold text-[#05080D] transition-all hover:scale-[1.02] hover:bg-[#70ff38]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#54F514] px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-extrabold text-[#05080D] transition-all hover:scale-[1.02] hover:bg-[#70ff38]"
               >
                 <span>Analizi Oku</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/oyunlar"
-                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm transition-all hover:border-[#00D4FF] hover:bg-white/15"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-bold text-white backdrop-blur-sm transition-all hover:border-[#00D4FF] hover:bg-white/15"
               >
                 <Gamepad2 className="h-4 w-4 text-[#FFD140]" />
                 <span>Oyun Alanı</span>
               </Link>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-slate-300">
+            <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] sm:text-xs text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5 text-[#00D4FF]" />
                 {featuredArticle.relativeTime} · {featuredArticle.readTime}
@@ -346,6 +352,8 @@ export function HomeFeed({
         <aside className="space-y-6 lg:col-span-4">
           <StandingsWidget compact liveGroups={standingsGroups} />
 
+          <ScorersWidget compact groups={scorerGroups} />
+
           {/* Transfer Radar Mini Widget */}
           <section className="surface-card rounded-2xl p-5">
             <div className="flex items-center justify-between gap-2">
@@ -400,12 +408,12 @@ export function HomeFeed({
             </div>
           </section>
 
-          <CommunityPoll />
+          <CommunityPoll poll={activePoll} />
         </aside>
       </div>
 
       {/* EDITORIAL COLUMNS & SPECIAL FEATURES */}
-      <ColumnsStrip />
+      <ColumnsStrip articles={articles} />
 
       {/* INSTAGRAM REELS / YOUTUBE SHORTS STRIP */}
       <ReelsStrip items={reels} />

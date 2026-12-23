@@ -229,13 +229,13 @@ export function PasGridGame() {
         </div>
 
         {/* 3x3 Grid */}
-        <div className="mt-6 overflow-x-auto">
-          <div className="grid min-w-[440px] grid-cols-[120px_1fr_1fr_1fr] gap-2.5">
+        <div className="mt-6">
+          <div className="grid w-full grid-cols-[72px_1fr_1fr_1fr] gap-1.5 sm:grid-cols-[120px_1fr_1fr_1fr] sm:gap-2.5">
             <div />
             {COLS.map((col) => (
               <div
                 key={col}
-                className="flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-2 py-3 text-center font-display text-lg font-extrabold uppercase tracking-tight text-[var(--secondary)]"
+                className="flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-1 py-2 sm:px-2 sm:py-3 text-center font-display text-xs sm:text-lg font-extrabold uppercase leading-tight tracking-tight text-[var(--secondary)]"
               >
                 {col}
               </div>
@@ -243,7 +243,7 @@ export function PasGridGame() {
 
             {ROWS.map((row) => (
               <div key={row} className="contents">
-                <div className="flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-2 py-3 text-center font-display text-base font-extrabold uppercase tracking-tight text-[var(--primary)]">
+                <div className="flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-1 py-2 sm:px-2 sm:py-3 text-center font-display text-[11px] sm:text-base font-extrabold uppercase leading-tight tracking-tight text-[var(--primary)]">
                   {row}
                 </div>
                 {COLS.map((col) => {
@@ -264,7 +264,7 @@ export function PasGridGame() {
                         setFeedback(null);
                         setShowHint(false);
                       }}
-                      className={`flex min-h-[84px] flex-col items-center justify-center rounded-2xl border p-2 text-center transition-all cursor-pointer disabled:cursor-default ${
+                      className={`flex min-h-[68px] sm:min-h-[84px] flex-col items-center justify-center rounded-xl sm:rounded-2xl border p-1.5 sm:p-2 text-center transition-all cursor-pointer disabled:cursor-default ${
                         ans
                           ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
                           : isActive
@@ -274,13 +274,15 @@ export function PasGridGame() {
                     >
                       {ans ? (
                         <>
-                          <Check className="h-4 w-4 mb-1" />
-                          <span className="text-xs font-extrabold capitalize">
+                          <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4 mb-0.5 sm:mb-1" />
+                          <span className="text-[10px] sm:text-xs font-extrabold capitalize leading-tight">
                             {ans}
                           </span>
                         </>
                       ) : (
-                        <span className="text-xs font-bold">Tahmin Gir</span>
+                        <span className="text-[10px] sm:text-xs font-bold">
+                          Tahmin
+                        </span>
                       )}
                     </button>
                   );

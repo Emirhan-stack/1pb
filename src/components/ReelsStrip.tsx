@@ -52,14 +52,24 @@ export function ReelsStrip({ items = REELS_ITEMS }: { items?: ReelItem[] }) {
               className="group relative flex aspect-[9/14] flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)] p-4 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--primary)]/60"
               style={{ background: bg }}
             >
-              {/* Halftone texture */}
-              <div
-                className="pointer-events-none absolute inset-0 opacity-25"
-                style={{
-                  backgroundImage: `radial-gradient(${accent} 1px, transparent 1px)`,
-                  backgroundSize: "13px 13px",
-                }}
-              />
+              {/* Thumbnail image (auto-loaded for YouTube Shorts/Videos) */}
+              {reel.thumbnailUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={reel.thumbnailUrl}
+                  alt={reel.title}
+                  loading="lazy"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-70 transition-transform duration-500 group-hover:scale-105"
+                />
+              ) : (
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-25"
+                  style={{
+                    backgroundImage: `radial-gradient(${accent} 1px, transparent 1px)`,
+                    backgroundSize: "13px 13px",
+                  }}
+                />
+              )}
               {/* Accent radial glow */}
               <div
                 className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full blur-3xl opacity-35 transition-opacity group-hover:opacity-60"

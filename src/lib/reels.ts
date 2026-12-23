@@ -8,6 +8,7 @@ interface SupabaseReelRow {
   sport: Sport;
   platform: "instagram" | "youtube";
   url: string;
+  thumbnail_url: string | null;
   duration_label: string | null;
   tag: string | null;
   views_label: string | null;
@@ -18,7 +19,7 @@ export async function getLiveReels(): Promise<ReelItem[]> {
 
   const { data, error } = await supabaseSelect<SupabaseReelRow>(
     "reels",
-    "select=id,title,sport,platform,url,duration_label,tag,views_label&order=published_at.desc&limit=8"
+    "select=id,title,sport,platform,url,thumbnail_url,duration_label,tag,views_label&order=published_at.desc&limit=8"
   );
 
   if (error || !data || data.length === 0) return REELS_ITEMS;
@@ -36,5 +37,6 @@ export async function getLiveReels(): Promise<ReelItem[]> {
     views: row.views_label || "Yeni",
     tag: row.tag || (row.platform === "instagram" ? "REELS" : "SHORTS"),
     url: row.url,
+    thumbnailUrl: row.thumbnail_url ?? undefined,
   }));
 }

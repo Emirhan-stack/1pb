@@ -8,6 +8,7 @@ import {
   Feather,
   Globe,
   ImagePlus,
+  MessageSquareText,
   Pencil,
   PlaySquare,
   Plus,
@@ -29,10 +30,13 @@ import {
 import type { Sport } from "@/lib/types";
 import { AdminAuthBar } from "./AdminAuthBar";
 import { MatchesAdminTab } from "./MatchesAdminTab";
+import { PollAdminTab } from "./PollAdminTab";
+import { ReelsAdminTab } from "./ReelsAdminTab";
 import { SportBadge } from "./SportBadge";
 import { StandingsAdminTab } from "./StandingsAdminTab";
+import { TransferAdminTab } from "./TransferAdminTab";
 
-type AdminTab = "editor" | "rss" | "matches" | "standings" | "transfer" | "reels";
+type AdminTab = "editor" | "rss" | "matches" | "standings" | "transfer" | "reels" | "poll";
 
 interface DraftArticle {
   id: string;
@@ -419,89 +423,6 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
     showToast("Başlık editöre alındı — özgünleştirip yayınla!");
   };
 
-  const resetTransferForm = () => {
-    setEditingTransferId(null);
-    setTrPlayer("");
-    setTrSport("futbol");
-    setTrFrom("");
-    setTrTo("");
-    setTrRel(65);
-    setTrStatus("gorusme");
-  };
-
-  const handleEditTransfer = (tr: DraftTransfer) => {
-    setEditingTransferId(tr.id);
-    setTrPlayer(tr.player);
-    setTrSport(tr.sport);
-    setTrFrom(tr.fromClub);
-    setTrTo(tr.toClub);
-    setTrRel(tr.reliability);
-    setTrStatus(tr.status);
-  };
-
-  const handleAddTransfer = () => {
-    if (!trPlayer.trim() || !trTo.trim()) {
-      showToast("Oyuncu ve hedef kulüp gerekli.");
-      return;
-    }
-    const entry: DraftTransfer = {
-      id: editingTransferId ?? `tr-${Date.now()}`,
-      player: trPlayer.trim(),
-      sport: trSport,
-      fromClub: trFrom.trim() || "Kulüp Belirsiz",
-      toClub: trTo.trim(),
-      reliability: trRel,
-      status: trStatus,
-    };
-    const nextTransfers = editingTransferId
-      ? store.transfers.map((x) => (x.id === editingTransferId ? entry : x))
-      : [entry, ...store.transfers];
-    saveStore({ ...store, transfers: nextTransfers });
-    const wasEditing = Boolean(editingTransferId);
-    resetTransferForm();
-    showToast(wasEditing ? "Transfer taslağı güncellendi." : "Transfer kartı taslağa eklendi.");
-  };
-
-  const resetReelForm = () => {
-    setEditingReelId(null);
-    setReelTitle("");
-    setReelSport("futbol");
-    setReelPlatform("instagram");
-    setReelUrl("");
-    setReelDuration("0:55");
-  };
-
-  const handleEditReel = (rl: DraftReel) => {
-    setEditingReelId(rl.id);
-    setReelTitle(rl.title);
-    setReelSport(rl.sport);
-    setReelPlatform(rl.platform);
-    setReelUrl(rl.url);
-    setReelDuration(rl.duration);
-  };
-
-  const handleAddReel = () => {
-    if (!reelTitle.trim() || !reelUrl.trim()) {
-      showToast("Başlık ve video linki gerekli.");
-      return;
-    }
-    const entry: DraftReel = {
-      id: editingReelId ?? `rl-${Date.now()}`,
-      title: reelTitle.trim(),
-      sport: reelSport,
-      platform: reelPlatform,
-      url: reelUrl.trim(),
-      duration: reelDuration.trim() || "0:45",
-    };
-    const nextReels = editingReelId
-      ? store.reels.map((x) => (x.id === editingReelId ? entry : x))
-      : [entry, ...store.reels];
-    saveStore({ ...store, reels: nextReels });
-    const wasEditing = Boolean(editingReelId);
-    resetReelForm();
-    showToast(wasEditing ? "Video taslağı güncellendi." : "Video kartı taslağa eklendi.");
-  };
-
   // Giriş yapılmamışsa veya admin yetkisi yoksa SADECE giriş kartını göster
   if (!authSession || !isAdmin) {
     return (
@@ -555,8 +476,9 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
             { id: "rss", label: "RSS Gündem Radarı", icon: Rss },
             { id: "matches", label: "Maç / Kupa", icon: CalendarDays },
             { id: "standings", label: "Puan Durumu", icon: Table2 },
-            { id: "transfer", label: "Transfer Kartı", icon: ArrowLeftRight },
+            { id: "transfer", label: "Transfer Radarı", icon: ArrowLeftRight },
             { id: "reels", label: "Reels / Shorts", icon: PlaySquare },
+            { id: "poll", label: "Anket", icon: MessageSquareText },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -1133,265 +1055,19 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
         <StandingsAdminTab authSession={authSession} onNotify={showToast} />
       )}
 
-      {/* TAB 4: Transfer */}
+      {/* TAB: Transfer (Live Supabase) */}
       {tab === "transfer" && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="surface-card space-y-4 rounded-2xl p-6">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
-                {editingTransferId ? "Transfer Taslağını Düzenle" : "Transfer Kartı Ekle"}
-              </h2>
-              {editingTransferId && (
-                <button
-                  type="button"
-                  onClick={resetTransferForm}
-                  className="text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  İptal
-                </button>
-              )}
-            </div>
-            <input
-              type="text"
-              value={trPlayer}
-              onChange={(e) => setTrPlayer(e.target.value)}
-              placeholder="Oyuncu adı"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
-            />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <input
-                type="text"
-                value={trFrom}
-                onChange={(e) => setTrFrom(e.target.value)}
-                placeholder="Geldiği kulüp"
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
-              />
-              <input
-                type="text"
-                value={trTo}
-                onChange={(e) => setTrTo(e.target.value)}
-                placeholder="Hedef kulüp"
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
-              />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <select
-                value={trSport}
-                onChange={(e) => setTrSport(e.target.value as Sport)}
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                <option value="futbol">Futbol</option>
-                <option value="basketbol">Basketbol</option>
-                <option value="voleybol">Voleybol</option>
-              </select>
-              <select
-                value={trStatus}
-                onChange={(e) =>
-                  setTrStatus(e.target.value as DraftTransfer["status"])
-                }
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                <option value="soylenti">Söylenti</option>
-                <option value="gorusme">Görüşme</option>
-                <option value="resmi">Resmi</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 flex justify-between text-xs font-bold text-[var(--text-secondary)]">
-                <span>Güvenilirlik</span>
-                <span className="font-mono text-[var(--primary)]">%{trRel}</span>
-              </label>
-              <input
-                type="range"
-                min={10}
-                max={100}
-                value={trRel}
-                onChange={(e) => setTrRel(Number(e.target.value))}
-                className="w-full accent-[#54F514]"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleAddTransfer}
-              className="rounded-full bg-[var(--primary)] px-6 py-2.5 text-xs font-extrabold text-[var(--on-primary)] cursor-pointer"
-            >
-              {editingTransferId ? "Değişiklikleri Kaydet" : "Taslaklara Ekle"}
-            </button>
-          </section>
-
-          <section className="surface-card rounded-2xl p-6">
-            <h3 className="font-display text-xl font-extrabold uppercase text-[var(--text-primary)]">
-              Eklenen Transfer Taslakları ({store.transfers.length})
-            </h3>
-            <div className="mt-4 space-y-2.5">
-              {store.transfers.map((tr) => (
-                <div
-                  key={tr.id}
-                  className={`flex items-center justify-between rounded-xl border p-3 text-xs ${
-                    editingTransferId === tr.id
-                      ? "border-[var(--primary)] bg-[var(--primary-soft)]/50"
-                      : "border-[var(--border)] bg-[var(--surface-elevated)]"
-                  }`}
-                >
-                  <div>
-                    <p className="font-bold text-[var(--text-primary)]">
-                      {tr.player} · %{tr.reliability}
-                    </p>
-                    <p className="text-[var(--text-muted)]">
-                      {tr.fromClub} → {tr.toClub} ({tr.status})
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleEditTransfer(tr)}
-                      aria-label="Düzenle"
-                      className="text-[var(--text-muted)] hover:text-[var(--primary)] cursor-pointer"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        saveStore({
-                          ...store,
-                          transfers: store.transfers.filter((x) => x.id !== tr.id),
-                        });
-                        if (editingTransferId === tr.id) resetTransferForm();
-                      }}
-                      aria-label="Sil"
-                      className="text-[var(--text-muted)] hover:text-rose-500 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
+        <TransferAdminTab authSession={authSession} onNotify={showToast} />
       )}
 
-      {/* TAB 4: Reels */}
+      {/* TAB: Reels / Shorts (Live Supabase + Auto-detect) */}
       {tab === "reels" && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="surface-card space-y-4 rounded-2xl p-6">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
-                {editingReelId ? "Video Taslağını Düzenle" : "Reels / Shorts Ekle"}
-              </h2>
-              {editingReelId && (
-                <button
-                  type="button"
-                  onClick={resetReelForm}
-                  className="text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  İptal
-                </button>
-              )}
-            </div>
-            <input
-              type="text"
-              value={reelTitle}
-              onChange={(e) => setReelTitle(e.target.value)}
-              placeholder="Video başlığı"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
-            />
-            <input
-              type="url"
-              value={reelUrl}
-              onChange={(e) => setReelUrl(e.target.value)}
-              placeholder="https://www.instagram.com/reel/..."
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
-            />
-            <div className="grid gap-3 sm:grid-cols-3">
-              <select
-                value={reelSport}
-                onChange={(e) => setReelSport(e.target.value as Sport)}
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                <option value="futbol">Futbol</option>
-                <option value="basketbol">Basketbol</option>
-                <option value="voleybol">Voleybol</option>
-              </select>
-              <select
-                value={reelPlatform}
-                onChange={(e) =>
-                  setReelPlatform(e.target.value as DraftReel["platform"])
-                }
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                <option value="instagram">Instagram</option>
-                <option value="youtube">YouTube</option>
-              </select>
-              <input
-                type="text"
-                value={reelDuration}
-                onChange={(e) => setReelDuration(e.target.value)}
-                placeholder="0:55"
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-2 font-mono text-xs text-[var(--text-primary)]"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleAddReel}
-              className="rounded-full bg-[var(--primary)] px-6 py-2.5 text-xs font-extrabold text-[var(--on-primary)] cursor-pointer"
-            >
-              {editingReelId ? "Değişiklikleri Kaydet" : "Video Taslağı Ekle"}
-            </button>
-          </section>
+        <ReelsAdminTab authSession={authSession} onNotify={showToast} />
+      )}
 
-          <section className="surface-card rounded-2xl p-6">
-            <h3 className="font-display text-xl font-extrabold uppercase text-[var(--text-primary)]">
-              Eklenen Videolar ({store.reels.length})
-            </h3>
-            <div className="mt-4 space-y-2.5">
-              {store.reels.map((rl) => (
-                <div
-                  key={rl.id}
-                  className={`flex items-center justify-between rounded-xl border p-3 text-xs ${
-                    editingReelId === rl.id
-                      ? "border-[var(--primary)] bg-[var(--primary-soft)]/50"
-                      : "border-[var(--border)] bg-[var(--surface-elevated)]"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-[var(--text-primary)]">
-                      {rl.title}
-                    </p>
-                    <p className="text-[var(--text-muted)]">
-                      {rl.platform} · {rl.sport} · {rl.duration}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleEditReel(rl)}
-                      aria-label="Düzenle"
-                      className="text-[var(--text-muted)] hover:text-[var(--primary)] cursor-pointer"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        saveStore({
-                          ...store,
-                          reels: store.reels.filter((x) => x.id !== rl.id),
-                        });
-                        if (editingReelId === rl.id) resetReelForm();
-                      }}
-                      aria-label="Sil"
-                      className="text-[var(--text-muted)] hover:text-rose-500 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
+      {/* TAB: Poll (Live Supabase + Hide/Show) */}
+      {tab === "poll" && (
+        <PollAdminTab authSession={authSession} onNotify={showToast} />
       )}
     </div>
   );

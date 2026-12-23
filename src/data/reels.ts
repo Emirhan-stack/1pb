@@ -10,6 +10,7 @@ export interface ReelItem {
   views: string;
   tag: string;
   url: string;
+  thumbnailUrl?: string;
 }
 
 // Örnek video/reels kartları — Supabase `reels` tablosu veya YouTube RSS ile otomatik doldurulabilir.
