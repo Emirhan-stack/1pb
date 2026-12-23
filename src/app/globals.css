@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens mirrored from shared/theme-tokens.json */
+:root {
+  --bg: #f4f7fb;
+  --bg-deep: #e9eef5;
+  --surface: #ffffff;
+  --surface-elevated: #f8fafe;
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --border: #dce4f0;
+  --border-strong: #c4d1e5;
+
+  --text-primary: #071033;
+  --text-secondary: #3e4c6b;
+  --text-muted: #6e7c99;
+
+  --primary: #178a00;
+  --primary-hover: #137000;
+  --on-primary: #ffffff;
+  --primary-soft: rgba(23, 138, 0, 0.1);
+
+  --secondary: #0088a8;
+  --on-secondary: #ffffff;
+  --secondary-soft: rgba(0, 136, 168, 0.1);
+
+  --accent-blue: #0f5bff;
+  --accent-navy: #0a1d8f;
+  --accent-gold: #d97706;
+  --accent-gold-soft: rgba(217, 119, 6, 0.12);
+  --badge-live: #e11d48;
+
+  --sport-futbol: #178a00;
+  --sport-futbol-bg: rgba(23, 138, 0, 0.1);
+  --sport-basketbol: #d96600;
+  --sport-basketbol-bg: rgba(217, 102, 0, 0.12);
+  --sport-voleybol: #0088a8;
+  --sport-voleybol-bg: rgba(0, 136, 168, 0.11);
+
+  --hero-overlay: linear-gradient(125deg, rgba(7, 16, 51, 0.9) 0%, rgba(10, 29, 143, 0.78) 52%, rgba(0, 136, 168, 0.6) 100%);
+  --card-shadow: 0 1px 2px rgba(7, 16, 51, 0.04), 0 8px 24px -12px rgba(7, 16, 51, 0.1);
+  --glow-primary: 0 0 24px rgba(23, 138, 0, 0.16);
+}
+
+.dark {
+  --bg: #05080d;
+  --bg-deep: #000000;
+  --surface: #0c121d;
+  --surface-elevated: #131c2b;
+  --surface-glass: rgba(5, 8, 13, 0.84);
+  --border: #1f2b40;
+  --border-strong: #2d3e5c;
+
+  --text-primary: #ffffff;
+  --text-secondary: #a6b2c8;
+  --text-muted: #6b7894;
+
+  --primary: #54f514;
+  --primary-hover: #6eff33;
+  --on-primary: #05080d;
+  --primary-soft: rgba(84, 245, 20, 0.12);
+
+  --secondary: #00d4ff;
+  --on-secondary: #05080d;
+  --secondary-soft: rgba(0, 212, 255, 0.12);
+
+  --accent-blue: #0f5bff;
+  --accent-navy: #0a1d8f;
+  --accent-gold: #ffc83d;
+  --accent-gold-soft: rgba(255, 200, 61, 0.14);
+  --badge-live: #ff3b5c;
+
+  --sport-futbol: #54f514;
+  --sport-futbol-bg: rgba(84, 245, 20, 0.12);
+  --sport-basketbol: #ff9838;
+  --sport-basketbol-bg: rgba(255, 152, 56, 0.14);
+  --sport-voleybol: #00d4ff;
+  --sport-voleybol-bg: rgba(0, 212, 255, 0.12);
+
+  --hero-overlay: linear-gradient(125deg, rgba(5, 8, 13, 0.92) 0%, rgba(5, 8, 13, 0.72) 55%, rgba(10, 29, 143, 0.56) 100%);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 16px 36px -20px rgba(0, 0, 0, 0.8);
+  --glow-primary: 0 0 28px rgba(84, 245, 20, 0.22);
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text-primary);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-navy: var(--accent-navy);
+  --color-electric: var(--accent-blue);
+  --color-gold: var(--accent-gold);
+  --font-display: var(--font-barlow-condensed), "Barlow Condensed", sans-serif;
+  --font-sans: var(--font-inter), "Inter", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.brand-gradient-text {
+  background: linear-gradient(95deg, #54f514 0%, #10ff9c 45%, #00d4ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root:not(.dark) .brand-gradient-text {
+  background: linear-gradient(95deg, #178a00 0%, #0088a8 55%, #0a1d8f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gold-gradient-text {
+  background: linear-gradient(100deg, #ffd140 0%, #ff9838 55%, #ff7630 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root:not(.dark) .gold-gradient-text {
+  background: linear-gradient(100deg, #b45309 0%, #d97706 55%, #ea580c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.surface-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+
+.halftone-dots {
+  background-image: radial-gradient(rgba(84, 245, 20, 0.24) 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+:root:not(.dark) .halftone-dots {
+  background-image: radial-gradient(rgba(10, 29, 143, 0.14) 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+/* Smooth horizontal ticker scrollbar hiding */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Slow broadcast marquee animation */
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 42s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker {
+    animation: none;
+  }
+}
+
+/* Subtle neon ring glow */
+.ring-brand-gradient {
+  background: linear-gradient(135deg, #54f514 0%, #00d4ff 50%, #0f5bff 100%);
+}
