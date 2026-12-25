@@ -148,8 +148,8 @@ export function HomeFeed({
             </div>
           </div>
 
-          {/* Right: Stacked Top Headlines */}
-          <div className="lg:col-span-5">
+          {/* Right: Stacked Top Headlines (desktop only — keeps mobile hero crisp) */}
+          <div className="hidden lg:block lg:col-span-5">
             <div className="rounded-2xl border border-white/15 bg-black/55 p-4 backdrop-blur-md">
               <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2.5">
                 <span className="font-display text-sm font-bold uppercase tracking-widest text-[#00D4FF]">
@@ -289,14 +289,14 @@ export function HomeFeed({
         </div>
       </section>
 
-      {/* FILTERED MATCHES STRIP */}
+      {/* FILTERED MATCHES STRIP (horizontal snap scroll on mobile, 4-col grid on desktop) */}
       {filteredMatches.length > 0 && (
-        <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-5 flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-4">
           {filteredMatches.map((match) => (
           <Link
             key={match.id}
             href="/maclar"
-            className="surface-card group flex flex-col justify-between rounded-2xl p-4 transition-all hover:border-[var(--primary)]/45"
+            className="surface-card group shrink-0 w-[72vw] max-w-[260px] snap-start sm:w-auto sm:max-w-none flex flex-col justify-between rounded-2xl p-3.5 sm:p-4 transition-all hover:border-[var(--primary)]/45"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
@@ -434,11 +434,15 @@ export function HomeFeed({
         </aside>
       </div>
 
-      {/* EDITORIAL COLUMNS & SPECIAL FEATURES */}
-      <ColumnsStrip articles={articles} />
+      {/* EDITORIAL COLUMNS & SPECIAL FEATURES (desktop only) */}
+      <div className="hidden md:block">
+        <ColumnsStrip articles={articles} />
+      </div>
 
-      {/* INSTAGRAM REELS / YOUTUBE SHORTS STRIP */}
-      <ReelsStrip items={reels} />
+      {/* INSTAGRAM REELS / YOUTUBE SHORTS STRIP (desktop only) */}
+      <div className="hidden md:block">
+        <ReelsStrip items={reels} />
+      </div>
 
       {/* 1P GAMES SHOWCASE STRIP */}
       <section className="relative mt-14 overflow-hidden rounded-3xl border border-[var(--accent-gold)]/30 bg-[var(--surface)] p-6 sm:p-10">

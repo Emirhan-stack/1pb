@@ -37,14 +37,14 @@ export function MatchesCenter({
   return (
     <div className="space-y-8">
       {/* Controls */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:inline-flex sm:flex-wrap gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5">
           {SPORT_FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => setSport(f.id)}
-              className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+              className={`shrink-0 rounded-xl px-3.5 sm:px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
                 sport === f.id
                   ? "bg-[var(--primary)] text-[var(--on-primary)]"
                   : "text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]"
@@ -55,13 +55,13 @@ export function MatchesCenter({
           ))}
         </div>
 
-        <div className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:inline-flex sm:flex-wrap gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5">
           {STATUS_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => setStatus(opt.id)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
+              className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 status === opt.id
                   ? "bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)]"
                   : "text-[var(--text-muted)] border border-transparent hover:text-[var(--text-primary)]"

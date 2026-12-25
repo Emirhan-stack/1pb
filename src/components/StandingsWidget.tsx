@@ -124,15 +124,15 @@ export function StandingsWidget({
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[var(--border)] bg-[var(--surface-elevated)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              <th className="py-2.5 pl-4 pr-2">#</th>
-              <th className="py-2.5 px-2">Takım</th>
-              <th className="py-2.5 px-2 text-center">O</th>
-              <th className="py-2.5 px-2 text-center">G</th>
-              {table.hasDraw && <th className="py-2.5 px-2 text-center">B</th>}
-              <th className="py-2.5 px-2 text-center">M</th>
-              {!compact && <th className="py-2.5 px-2 text-center">Av</th>}
-              {!compact && <th className="py-2.5 px-2 text-center">Form</th>}
-              <th className="py-2.5 pl-2 pr-4 text-right">P</th>
+              <th className="py-2 md:py-2.5 pl-3.5 md:pl-4 pr-1.5 md:pr-2">#</th>
+              <th className="py-2 md:py-2.5 px-1.5 md:px-2">Takım</th>
+              <th className="py-2 md:py-2.5 px-1.5 md:px-2 text-center">O</th>
+              <th className="py-2 md:py-2.5 px-1.5 md:px-2 text-center">G</th>
+              {table.hasDraw && <th className="py-2 md:py-2.5 px-1.5 md:px-2 text-center">B</th>}
+              <th className="py-2 md:py-2.5 px-1.5 md:px-2 text-center">M</th>
+              {!compact && <th className="py-2 md:py-2.5 px-1.5 md:px-2 text-center">Av</th>}
+              {!compact && <th className="py-2 md:py-2.5 px-1.5 md:px-2 text-center">Form</th>}
+              <th className="py-2 md:py-2.5 pl-1.5 md:pl-2 pr-3.5 md:pr-4 text-right">P</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]/70">
@@ -141,7 +141,7 @@ export function StandingsWidget({
                 key={`${table.id}-${row.short}`}
                 className="transition-colors hover:bg-[var(--surface-elevated)]/70"
               >
-                <td className="py-2.5 pl-4 pr-2 font-mono font-bold tabular-nums">
+                <td className="py-2 md:py-2.5 pl-3.5 md:pl-4 pr-1.5 md:pr-2 font-mono font-bold tabular-nums">
                   <span
                     className="inline-flex h-5 w-5 items-center justify-center rounded text-[11px]"
                     style={{
@@ -158,14 +158,14 @@ export function StandingsWidget({
                     {row.rank}
                   </span>
                 </td>
-                <td className="py-2.5 px-2 font-semibold text-[var(--text-primary)] whitespace-nowrap">
-                  <span className="inline-flex items-center gap-2">
+                <td className="py-2 md:py-2.5 px-1.5 md:px-2 font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5 md:gap-2">
                     {row.logoUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={row.logoUrl}
                         alt={row.team}
-                        className="h-5 w-5 shrink-0 object-contain"
+                        className="h-4 w-4 md:h-5 md:w-5 shrink-0 object-contain"
                         loading="lazy"
                       />
                     )}
@@ -177,27 +177,27 @@ export function StandingsWidget({
                     )}
                   </span>
                 </td>
-                <td className="py-2.5 px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
+                <td className="py-2 md:py-2.5 px-1.5 md:px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
                   {row.played}
                 </td>
-                <td className="py-2.5 px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
+                <td className="py-2 md:py-2.5 px-1.5 md:px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
                   {row.won}
                 </td>
                 {table.hasDraw && (
-                  <td className="py-2.5 px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
+                  <td className="py-2 md:py-2.5 px-1.5 md:px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
                     {row.drawn ?? 0}
                   </td>
                 )}
-                <td className="py-2.5 px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
+                <td className="py-2 md:py-2.5 px-1.5 md:px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
                   {row.lost}
                 </td>
                 {!compact && (
-                  <td className="py-2.5 px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
+                  <td className="py-2 md:py-2.5 px-1.5 md:px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
                     {row.diff}
                   </td>
                 )}
                 {!compact && (
-                  <td className="py-2.5 px-2">
+                  <td className="py-2 md:py-2.5 px-1.5 md:px-2">
                     <div className="flex items-center justify-center gap-1">
                       {row.form.map((res, i) => (
                         <span
@@ -216,7 +216,7 @@ export function StandingsWidget({
                     </div>
                   </td>
                 )}
-                <td className="py-2.5 pl-2 pr-4 text-right font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                <td className="py-2 md:py-2.5 pl-1.5 md:pl-2 pr-3.5 md:pr-4 text-right font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
                   {row.points}
                 </td>
               </tr>

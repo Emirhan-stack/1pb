@@ -49,13 +49,13 @@ export function ScorersWidget({
           )}
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar md:flex-wrap gap-1.5">
           {groups.map((grp) => (
             <button
               key={grp.league}
               type="button"
               onClick={() => setActiveLeague(grp.league)}
-              className={`rounded-full px-3 py-1 text-[11px] font-bold transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-bold transition-all cursor-pointer ${
                 current.league === grp.league
                   ? "bg-[var(--primary)] text-[var(--on-primary)]"
                   : "border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -71,13 +71,13 @@ export function ScorersWidget({
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[var(--border)] bg-[var(--surface-elevated)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              <th className="py-2.5 pl-4 pr-2">#</th>
-              <th className="py-2.5 px-2">Oyuncu</th>
-              {!compact && <th className="py-2.5 px-2">Takım</th>}
-              {!compact && <th className="py-2.5 px-2 text-center">Maç</th>}
-              {!compact && <th className="py-2.5 px-2 text-center">Asist</th>}
-              {!compact && <th className="py-2.5 px-2 text-center">Pen</th>}
-              <th className="py-2.5 pl-2 pr-4 text-right">Gol</th>
+              <th className="py-2 md:py-2.5 pl-3.5 md:pl-4 pr-1.5 md:pr-2">#</th>
+              <th className="py-2 md:py-2.5 px-1.5 md:px-2">Oyuncu</th>
+              {!compact && <th className="py-2 md:py-2.5 px-1.5 md:px-2">Takım</th>}
+              {!compact && <th className="py-2 md:py-2.5 px-1.5 md:px-2 text-center">Maç</th>}
+              {!compact && <th className="py-2 md:py-2.5 px-1.5 md:px-2 text-center">Asist</th>}
+              {!compact && <th className="py-2 md:py-2.5 px-1.5 md:px-2 text-center">Pen</th>}
+              <th className="py-2 md:py-2.5 pl-1.5 md:pl-2 pr-3.5 md:pr-4 text-right">Gol</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]/70">
@@ -86,7 +86,7 @@ export function ScorersWidget({
                 key={`${current.league}-${row.playerName}-${row.teamShort}`}
                 className="transition-colors hover:bg-[var(--surface-elevated)]/70"
               >
-                <td className="py-2.5 pl-4 pr-2 font-mono font-bold tabular-nums">
+                <td className="py-2 md:py-2.5 pl-3.5 md:pl-4 pr-1.5 md:pr-2 font-mono font-bold tabular-nums">
                   <span
                     className={`inline-flex h-5 w-5 items-center justify-center rounded text-[11px] ${
                       row.rank === 1
@@ -97,8 +97,8 @@ export function ScorersWidget({
                     {row.rank}
                   </span>
                 </td>
-                <td className="py-2.5 px-2 font-bold text-[var(--text-primary)] whitespace-nowrap">
-                  <span className="inline-flex items-center gap-2">
+                <td className="py-2 md:py-2.5 px-1.5 md:px-2 font-bold text-[var(--text-primary)] whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5 md:gap-2">
                     {row.teamLogoUrl && compact && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -117,8 +117,8 @@ export function ScorersWidget({
                   </span>
                 </td>
                 {!compact && (
-                  <td className="py-2.5 px-2 text-[var(--text-secondary)] whitespace-nowrap">
-                    <span className="inline-flex items-center gap-2">
+                  <td className="py-2 md:py-2.5 px-1.5 md:px-2 text-[var(--text-secondary)] whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 md:gap-2">
                       {row.teamLogoUrl && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -133,21 +133,21 @@ export function ScorersWidget({
                   </td>
                 )}
                 {!compact && (
-                  <td className="py-2.5 px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
+                  <td className="py-2 md:py-2.5 px-1.5 md:px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
                     {row.playedMatches ?? "-"}
                   </td>
                 )}
                 {!compact && (
-                  <td className="py-2.5 px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
+                  <td className="py-2 md:py-2.5 px-1.5 md:px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
                     {row.assists ?? "-"}
                   </td>
                 )}
                 {!compact && (
-                  <td className="py-2.5 px-2 text-center font-mono tabular-nums text-[var(--text-muted)]">
+                  <td className="py-2 md:py-2.5 px-1.5 md:px-2 text-center font-mono tabular-nums text-[var(--text-muted)]">
                     {row.penalties ?? "-"}
                   </td>
                 )}
-                <td className="py-2.5 pl-2 pr-4 text-right font-mono text-sm font-extrabold tabular-nums text-[var(--primary)]">
+                <td className="py-2 md:py-2.5 pl-1.5 md:pl-2 pr-3.5 md:pr-4 text-right font-mono text-sm font-extrabold tabular-nums text-[var(--primary)]">
                   {row.goals}
                 </td>
               </tr>

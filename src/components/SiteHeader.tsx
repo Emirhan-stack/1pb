@@ -32,15 +32,15 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface-glass)] backdrop-blur-xl">
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-[60px] md:h-[72px] max-w-7xl items-center justify-between gap-3 md:gap-4 px-4 sm:px-6">
         {/* Brand Logo */}
         <Link
           href="/"
-          className="group flex items-center gap-3 shrink-0"
+          className="group flex items-center gap-2.5 md:gap-3 shrink-0"
           onClick={() => setMobileOpen(false)}
         >
           <span className="ring-brand-gradient rounded-full p-[2px] shadow-sm transition-transform group-hover:scale-105">
-            <span className="block h-12 w-12 overflow-hidden rounded-full bg-black">
+            <span className="block h-9 w-9 md:h-12 md:w-12 overflow-hidden rounded-full bg-black">
               <Image
                 src="/brand/logo-main.png"
                 alt="1pasabakar logosu"
@@ -52,10 +52,10 @@ export function SiteHeader() {
             </span>
           </span>
           <div className="flex flex-col leading-none">
-            <span className="font-display text-2xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
+            <span className="font-display text-xl md:text-2xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
               1<span className="brand-gradient-text">PASABAKAR</span>
             </span>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+            <span className="text-[9px] md:text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)]">
               Sports Digital
             </span>
           </div>

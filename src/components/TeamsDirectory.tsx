@@ -72,7 +72,7 @@ export function TeamsDirectory({ teams }: { teams: LiveTeamProfile[] }) {
       {/* League Tabs + Search */}
       <div className="flex flex-col gap-3">
         <div
-          className="flex flex-wrap gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5"
+          className="flex flex-nowrap overflow-x-auto no-scrollbar md:flex-wrap gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5"
           role="tablist"
           aria-label="Lig seçimi"
         >
@@ -81,7 +81,7 @@ export function TeamsDirectory({ teams }: { teams: LiveTeamProfile[] }) {
             role="tab"
             aria-selected={activeLeague === "tumu"}
             onClick={() => setActiveLeague("tumu")}
-            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               activeLeague === "tumu"
                 ? "bg-[var(--primary)] text-[var(--on-primary)]"
                 : "text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]"
@@ -96,7 +96,7 @@ export function TeamsDirectory({ teams }: { teams: LiveTeamProfile[] }) {
               role="tab"
               aria-selected={activeLeague === lg.league}
               onClick={() => setActiveLeague(lg.league)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 activeLeague === lg.league
                   ? "bg-[var(--primary)] text-[var(--on-primary)]"
                   : "text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]"
