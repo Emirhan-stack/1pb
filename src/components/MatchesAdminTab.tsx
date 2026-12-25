@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trophy } from "lucide-react";
+import { Plus, RefreshCw, Trophy } from "lucide-react";
 import { useState } from "react";
 import type { SupabaseAuthSession } from "@/lib/supabase";
 import type { Sport } from "@/lib/types";
@@ -29,6 +29,54 @@ export function MatchesAdminTab({
   const [timeLabel, setTimeLabel] = useState("20:30");
   const [venue, setVenue] = useState("");
   const [saving, setSaving] = useState(false);
+  const [syncingKey, setSyncingKey] = useState<string | null>(null);
+
+  const runSync = async (key: string, query: string, label: string) => {
+    setSyncingKey(key);
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/functions/v1/sync-scores${query}`,
+        {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${authSession.access_token}`,
+          },
+        }
+      );
+      const json = (await res.json()) as {
+        ok?: boolean;
+        matchesUpdated?: number;
+        standingsUpdated?: number;
+        scorersUpdated?: number;
+        teamsUpdated?: number;
+        matchesError?: string | null;
+        error?: string | null;
+      };
+      if (!res.ok || json.ok === false) {
+        onNotify(`${label} hatası: ${json.error || res.status}`, "error");
+      } else {
+        const parts: string[] = [];
+        if (typeof json.matchesUpdated === "number")
+          parts.push(`${json.matchesUpdated} maç`);
+        if (typeof json.standingsUpdated === "number")
+          parts.push(`${json.standingsUpdated} puan`);
+        if (typeof json.scorersUpdated === "number")
+          parts.push(`${json.scorersUpdated} gol kralı`);
+        if (typeof json.teamsUpdated === "number")
+          parts.push(`${json.teamsUpdated} takım/kadro`);
+        onNotify(
+          `${label} tamamlandı: ${parts.join(", ") || "güncellendi"}${
+            json.matchesError ? ` (Not: ${json.matchesError})` : ""
+          }`
+        );
+      }
+    } catch {
+      onNotify(`${label} sırasında bağlantı hatası.`, "error");
+    } finally {
+      setSyncingKey(null);
+    }
+  };
 
   const makeCode = (name: string) =>
     name.trim().slice(0, 3).toLocaleUpperCase("tr-TR") || "TKM";
@@ -100,7 +148,46 @@ export function MatchesAdminTab({
   };
 
   return (
-    <section className="surface-card space-y-5 rounded-2xl p-6">
+    <div className="space-y-6">
+      {/* 1-Click Live Sync Panel */}
+      <section className="surface-card rounded-2xl p-6">
+        <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
+          Tek Tık Canlı Veri Çek (football-data.org)
+        </h2>
+        <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          Ücretsiz limit dakikada 10 istek olduğu için aralarında birkaç saniye
+          bekleyerek bas.
+        </p>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {[
+            { key: "all", query: "", label: "Maçlar + 5 Lig Puan" },
+            { key: "scorers", query: "?part=scorers", label: "6 Lig Gol Krallığı" },
+            { key: "PL", query: "?part=teams&league=PL", label: "Premier Lig Takım/Kadro" },
+            { key: "PD", query: "?part=teams&league=PD", label: "La Liga Takım/Kadro" },
+            { key: "SA", query: "?part=teams&league=SA", label: "Serie A Takım/Kadro" },
+            { key: "BL1", query: "?part=teams&league=BL1", label: "Bundesliga Takım/Kadro" },
+            { key: "FL1", query: "?part=teams&league=FL1", label: "Ligue 1 Takım/Kadro" },
+          ].map((btn) => (
+            <button
+              key={btn.key}
+              type="button"
+              disabled={syncingKey !== null}
+              onClick={() => void runSync(btn.key, btn.query, btn.label)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--primary)] hover:text-[var(--primary)] cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${
+                  syncingKey === btn.key ? "animate-spin text-[var(--primary)]" : ""
+                }`}
+              />
+              <span>{syncingKey === btn.key ? "Çekiliyor..." : btn.label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="surface-card space-y-5 rounded-2xl p-6">
       <div>
         <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[var(--primary)]">
           <Trophy className="h-3.5 w-3.5" />
@@ -250,5 +337,6 @@ export function MatchesAdminTab({
         <span>{saving ? "Kaydediliyor..." : "Supabase'e Kaydet"}</span>
       </button>
     </section>
+    </div>
   );
 }
