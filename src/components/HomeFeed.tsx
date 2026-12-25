@@ -316,16 +316,38 @@ export function HomeFeed({
 
             <div className="mt-3 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-[var(--text-primary)] truncate">
-                  {match.homeTeam}
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  {match.homeLogoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={match.homeLogoUrl}
+                      alt={match.homeTeam}
+                      className="h-4 w-4 shrink-0 object-contain"
+                      loading="lazy"
+                    />
+                  )}
+                  <span className="text-sm font-bold text-[var(--text-primary)] truncate">
+                    {match.homeTeam}
+                  </span>
                 </span>
                 <span className="font-mono text-sm font-extrabold tabular-nums text-[var(--text-primary)]">
                   {match.homeScore ?? "-"}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-[var(--text-primary)] truncate">
-                  {match.awayTeam}
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  {match.awayLogoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={match.awayLogoUrl}
+                      alt={match.awayTeam}
+                      className="h-4 w-4 shrink-0 object-contain"
+                      loading="lazy"
+                    />
+                  )}
+                  <span className="text-sm font-bold text-[var(--text-primary)] truncate">
+                    {match.awayTeam}
+                  </span>
                 </span>
                 <span className="font-mono text-sm font-extrabold tabular-nums text-[var(--text-primary)]">
                   {match.awayScore ?? "-"}

@@ -1,6 +1,7 @@
 import { STANDINGS_BY_SPORT } from "@/data/matches";
 import type { Sport, StandingRow } from "./types";
 import { isSupabaseConfigured, supabaseSelect } from "./supabase";
+import { getTeamLogoLookup, type TeamLogoLookup } from "./teams";
 
 interface SupabaseStandingRow {
   sport: Sport;
@@ -36,11 +37,12 @@ const EURO_LEAGUES = [
   { id: "ligue-1", label: "Ligue 1", league: "Ligue 1" },
 ] as const;
 
-function mapRow(r: SupabaseStandingRow): StandingRow {
+function mapRow(r: SupabaseStandingRow, logos: TeamLogoLookup): StandingRow {
   return {
     rank: r.rank,
     team: r.team_name,
     short: r.team_short,
+    logoUrl: logos.resolve(r.team_name, r.team_short),
     played: r.played,
     won: r.won,
     drawn: r.drawn ?? undefined,
@@ -86,10 +88,13 @@ export async function getLiveStandings(): Promise<LiveStandingsGroup[]> {
 
   if (!isSupabaseConfigured()) return fallback;
 
-  const { data, error } = await supabaseSelect<SupabaseStandingRow>(
-    "standings",
-    "select=sport,league,season,rank,team_name,team_short,played,won,drawn,lost,diff,points,form&order=rank.asc&limit=150"
-  );
+  const [{ data, error }, logos] = await Promise.all([
+    supabaseSelect<SupabaseStandingRow>(
+      "standings",
+      "select=sport,league,season,rank,team_name,team_short,played,won,drawn,lost,diff,points,form&order=rank.asc&limit=150"
+    ),
+    getTeamLogoLookup(),
+  ]);
 
   if (error || !data || data.length === 0) return fallback;
 
@@ -114,7 +119,7 @@ export async function getLiveStandings(): Promise<LiveStandingsGroup[]> {
     isLive: Boolean(trRows && trRows.length > 0),
     rows:
       trRows && trRows.length > 0
-        ? trRows.map(mapRow)
+        ? trRows.map((r) => mapRow(r, logos))
         : STANDINGS_BY_SPORT.futbol.rows,
   });
 
@@ -129,7 +134,7 @@ export async function getLiveStandings(): Promise<LiveStandingsGroup[]> {
         league: lg.league,
         hasDraw: true,
         isLive: true,
-        rows: rows.map(mapRow),
+        rows: rows.map((r) => mapRow(r, logos)),
       });
     }
   }
@@ -145,7 +150,7 @@ export async function getLiveStandings(): Promise<LiveStandingsGroup[]> {
     isLive: Boolean(bskRows && bskRows.length > 0),
     rows:
       bskRows && bskRows.length > 0
-        ? bskRows.map(mapRow)
+        ? bskRows.map((r) => mapRow(r, logos))
         : STANDINGS_BY_SPORT.basketbol.rows,
   });
 
@@ -160,7 +165,7 @@ export async function getLiveStandings(): Promise<LiveStandingsGroup[]> {
     isLive: Boolean(volRows && volRows.length > 0),
     rows:
       volRows && volRows.length > 0
-        ? volRows.map(mapRow)
+        ? volRows.map((r) => mapRow(r, logos))
         : STANDINGS_BY_SPORT.voleybol.rows,
   });
 

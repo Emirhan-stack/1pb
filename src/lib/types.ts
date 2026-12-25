@@ -27,8 +27,10 @@ export interface MatchItem {
   league: string;
   homeTeam: string;
   homeShort: string;
+  homeLogoUrl?: string;
   awayTeam: string;
   awayShort: string;
+  awayLogoUrl?: string;
   homeScore: number | null;
   awayScore: number | null;
   status: "live" | "upcoming" | "finished";
@@ -41,6 +43,7 @@ export interface StandingRow {
   rank: number;
   team: string;
   short: string;
+  logoUrl?: string;
   played: number;
   won: number;
   drawn?: number;

@@ -79,3 +79,46 @@ export async function getLiveTeamBySlug(
   const teams = await getLiveTeams();
   return teams.find((t) => t.slug === slug);
 }
+
+interface TeamLogoRow {
+  name: string;
+  short_name: string;
+  logo_url: string | null;
+}
+
+export interface TeamLogoLookup {
+  resolve: (name?: string, shortName?: string) => string | undefined;
+}
+
+export async function getTeamLogoLookup(): Promise<TeamLogoLookup> {
+  const byName = new Map<string, string>();
+  const byShort = new Map<string, string>();
+
+  if (isSupabaseConfigured()) {
+    const { data } = await supabaseSelect<TeamLogoRow>(
+      "teams",
+      "select=name,short_name,logo_url&logo_url=not.is.null&limit=200"
+    );
+    for (const row of data ?? []) {
+      if (!row.logo_url) continue;
+      byName.set(row.name.trim().toLowerCase(), row.logo_url);
+      if (row.short_name) {
+        byShort.set(row.short_name.trim().toUpperCase(), row.logo_url);
+      }
+    }
+  }
+
+  return {
+    resolve(name?: string, shortName?: string) {
+      if (name) {
+        const hit = byName.get(name.trim().toLowerCase());
+        if (hit) return hit;
+      }
+      if (shortName) {
+        const hit = byShort.get(shortName.trim().toUpperCase());
+        if (hit) return hit;
+      }
+      return undefined;
+    },
+  };
+}

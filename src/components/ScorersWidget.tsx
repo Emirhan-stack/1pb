@@ -98,16 +98,38 @@ export function ScorersWidget({
                   </span>
                 </td>
                 <td className="py-2.5 px-2 font-bold text-[var(--text-primary)] whitespace-nowrap">
-                  {row.playerName}
-                  {compact && (
-                    <span className="ml-1.5 text-[10px] font-semibold text-[var(--text-muted)]">
-                      {row.teamShort}
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-2">
+                    {row.teamLogoUrl && compact && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={row.teamLogoUrl}
+                        alt={row.teamName}
+                        className="h-4 w-4 shrink-0 object-contain"
+                        loading="lazy"
+                      />
+                    )}
+                    <span>{row.playerName}</span>
+                    {compact && (
+                      <span className="text-[10px] font-semibold text-[var(--text-muted)]">
+                        {row.teamShort}
+                      </span>
+                    )}
+                  </span>
                 </td>
                 {!compact && (
                   <td className="py-2.5 px-2 text-[var(--text-secondary)] whitespace-nowrap">
-                    {row.teamName}
+                    <span className="inline-flex items-center gap-2">
+                      {row.teamLogoUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={row.teamLogoUrl}
+                          alt={row.teamName}
+                          className="h-4 w-4 shrink-0 object-contain"
+                          loading="lazy"
+                        />
+                      )}
+                      <span>{row.teamName}</span>
+                    </span>
                   </td>
                 )}
                 {!compact && (

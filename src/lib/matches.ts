@@ -1,5 +1,6 @@
 import type { MatchItem, Sport } from "./types";
 import { isSupabaseConfigured, supabaseSelect } from "./supabase";
+import { getTeamLogoLookup } from "./teams";
 
 interface SupabaseMatchRow {
   external_id: string | null;
@@ -25,10 +26,13 @@ interface SupabaseMatchRow {
 export async function getLiveMatches(): Promise<MatchItem[]> {
   if (!isSupabaseConfigured()) return [];
 
-  const { data, error } = await supabaseSelect<SupabaseMatchRow>(
-    "matches",
-    "select=id,external_id,sport,league,home_name,home_short,away_name,away_short,home_score,away_score,status,time_label,venue,extra_info&order=kickoff_at.asc.nullslast&limit=50"
-  );
+  const [{ data, error }, logos] = await Promise.all([
+    supabaseSelect<SupabaseMatchRow>(
+      "matches",
+      "select=id,external_id,sport,league,home_name,home_short,away_name,away_short,home_score,away_score,status,time_label,venue,extra_info&order=kickoff_at.asc.nullslast&limit=50"
+    ),
+    getTeamLogoLookup(),
+  ]);
 
   if (error || !data) return [];
 
@@ -38,8 +42,10 @@ export async function getLiveMatches(): Promise<MatchItem[]> {
     league: row.league,
     homeTeam: row.home_name,
     homeShort: row.home_short,
+    homeLogoUrl: logos.resolve(row.home_name, row.home_short),
     awayTeam: row.away_name,
     awayShort: row.away_short,
+    awayLogoUrl: logos.resolve(row.away_name, row.away_short),
     homeScore: row.home_score,
     awayScore: row.away_score,
     status: row.status,

@@ -185,7 +185,7 @@ body {
 .animate-ticker {
   display: flex;
   width: max-content;
-  animation: ticker-scroll 42s linear infinite;
+  animation: ticker-scroll 95s linear infinite;
 }
 
 .animate-ticker:hover {

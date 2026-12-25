@@ -159,12 +159,23 @@ export function StandingsWidget({
                   </span>
                 </td>
                 <td className="py-2.5 px-2 font-semibold text-[var(--text-primary)] whitespace-nowrap">
-                  {compact ? row.short : row.team}
-                  {compact && (
-                    <span className="ml-1.5 hidden xl:inline font-normal text-[var(--text-muted)]">
-                      {row.team}
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-2">
+                    {row.logoUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={row.logoUrl}
+                        alt={row.team}
+                        className="h-5 w-5 shrink-0 object-contain"
+                        loading="lazy"
+                      />
+                    )}
+                    <span>{compact ? row.short : row.team}</span>
+                    {compact && (
+                      <span className="hidden xl:inline font-normal text-[var(--text-muted)]">
+                        {row.team}
+                      </span>
+                    )}
+                  </span>
                 </td>
                 <td className="py-2.5 px-2 text-center font-mono tabular-nums text-[var(--text-secondary)]">
                   {row.played}

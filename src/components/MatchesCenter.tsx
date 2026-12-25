@@ -114,29 +114,55 @@ export function MatchesCenter({
                 )}
               </div>
 
-              <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-                <div className="text-left">
-                  <p className="font-display text-2xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
-                    {match.homeTeam}
-                  </p>
-                  <p className="text-xs font-semibold text-[var(--text-muted)]">
-                    {match.homeShort}
-                  </p>
+              <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4">
+                <div className="flex items-center gap-2.5 text-left min-w-0">
+                  {match.homeLogoUrl && (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-white/95 p-1.5 shadow-sm">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={match.homeLogoUrl}
+                        alt={match.homeTeam}
+                        className="h-full w-full object-contain"
+                        loading="lazy"
+                      />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-[var(--text-primary)] truncate">
+                      {match.homeTeam}
+                    </p>
+                    <p className="text-xs font-semibold text-[var(--text-muted)]">
+                      {match.homeShort}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] px-4 py-2 text-center font-mono text-xl font-extrabold tabular-nums text-[var(--text-primary)]">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 sm:px-4 py-2 text-center font-mono text-lg sm:text-xl font-extrabold tabular-nums text-[var(--text-primary)]">
                   {match.homeScore !== null && match.awayScore !== null
                     ? `${match.homeScore} : ${match.awayScore}`
                     : "VS"}
                 </div>
 
-                <div className="text-right">
-                  <p className="font-display text-2xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
-                    {match.awayTeam}
-                  </p>
-                  <p className="text-xs font-semibold text-[var(--text-muted)]">
-                    {match.awayShort}
-                  </p>
+                <div className="flex items-center justify-end gap-2.5 text-right min-w-0">
+                  <div className="min-w-0">
+                    <p className="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-[var(--text-primary)] truncate">
+                      {match.awayTeam}
+                    </p>
+                    <p className="text-xs font-semibold text-[var(--text-muted)]">
+                      {match.awayShort}
+                    </p>
+                  </div>
+                  {match.awayLogoUrl && (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-white/95 p-1.5 shadow-sm">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={match.awayLogoUrl}
+                        alt={match.awayTeam}
+                        className="h-full w-full object-contain"
+                        loading="lazy"
+                      />
+                    </span>
+                  )}
                 </div>
               </div>
 
