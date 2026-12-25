@@ -18,14 +18,13 @@ interface SupabaseTransferRow {
 }
 
 function formatUpdatedTr(iso: string): string {
-  const diffMs = Date.now() - Date.parse(iso);
-  if (Number.isNaN(diffMs) || diffMs < 0) return "Az önce";
-  const mins = Math.floor(diffMs / 60000);
-  if (mins < 60) return `${Math.max(1, mins)} dk önce`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} sa önce`;
-  const days = Math.floor(hours / 24);
-  return `${days} gün önce`;
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return "Güncel";
+  return new Date(ts).toLocaleDateString("tr-TR", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Europe/Istanbul",
+  });
 }
 
 export async function getLiveTransfers(): Promise<TransferItem[]> {
