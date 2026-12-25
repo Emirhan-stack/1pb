@@ -14,7 +14,8 @@ export function getSupabaseStatus() {
 
 export async function supabaseSelect<T>(
   table: string,
-  query = "select=*&limit=50"
+  query = "select=*&limit=50",
+  revalidateSeconds = 30
 ): Promise<{ data: T[] | null; error: string | null }> {
   if (!isSupabaseConfigured()) {
     return { data: null, error: "Supabase anahtarları henüz tanımlı değil." };
@@ -26,7 +27,9 @@ export async function supabaseSelect<T>(
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       },
-      cache: "no-store",
+      ...(revalidateSeconds > 0
+        ? { next: { revalidate: revalidateSeconds } }
+        : { cache: "no-store" as const }),
     });
 
     if (!res.ok) {
