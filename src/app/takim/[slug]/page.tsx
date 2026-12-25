@@ -1,14 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowLeftRight, CalendarDays, MapPin, Trophy } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  CalendarDays,
+  MapPin,
+  Trophy,
+  Users,
+} from "lucide-react";
 import { NewsCard } from "@/components/NewsCard";
 import { SportBadge } from "@/components/SportBadge";
 import { TeamFavoriteButton } from "@/components/TeamFavoriteButton";
-import { MATCHES, STANDINGS_BY_SPORT } from "@/data/matches";
-import { NEWS_ARTICLES } from "@/data/news";
-import { getTeamBySlug, TEAMS } from "@/data/teams";
-import { TRANSFERS } from "@/data/transfers";
+import { TEAMS } from "@/data/teams";
+import { getPublishedArticles } from "@/lib/articles";
+import { getLiveMatches } from "@/lib/matches";
+import { getLiveStandings } from "@/lib/standings";
+import { getLiveTeamBySlug } from "@/lib/teams";
+import { getLiveTransfers } from "@/lib/transfers";
+
+export const instant = false;
 
 export function generateStaticParams() {
   return TEAMS.map((team) => ({ slug: team.slug }));
@@ -20,11 +31,12 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const team = getTeamBySlug(slug);
+  const team = await getLiveTeamBySlug(slug);
   if (!team) return { title: "Takım bulunamadı" };
   return {
-    title: `${team.name} Haberleri, Maçlar & Transfer`,
+    title: `${team.name} Haberleri, Maçlar & Kadro`,
     description: team.tagline,
+    alternates: { canonical: `/takim/${team.slug}` },
   };
 }
 
@@ -34,10 +46,18 @@ export default async function TeamDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const team = getTeamBySlug(slug);
+  const [team, allMatches, standingsGroups, allTransfers, { articles }] =
+    await Promise.all([
+      getLiveTeamBySlug(slug),
+      getLiveMatches(),
+      getLiveStandings(),
+      getLiveTransfers(),
+      getPublishedArticles(),
+    ]);
+
   if (!team) notFound();
 
-  const teamMatches = MATCHES.filter((m) => {
+  const teamMatches = allMatches.filter((m) => {
     const home = m.homeTeam.toLowerCase();
     const away = m.awayTeam.toLowerCase();
     return (
@@ -48,21 +68,22 @@ export default async function TeamDetailPage({
     );
   });
 
-  const standingTable = STANDINGS_BY_SPORT[team.sport];
-  const standingRow = standingTable.rows.find(
-    (row) =>
-      row.short === team.short ||
-      row.team.toLowerCase().includes(team.name.toLowerCase())
-  );
+  const standingRow = standingsGroups
+    .filter((g) => g.sport === team.sport)
+    .flatMap((g) => g.rows)
+    .find(
+      (row) =>
+        row.short === team.short ||
+        row.team.toLowerCase().includes(team.name.toLowerCase())
+    );
 
-  const teamTransfers = TRANSFERS.filter((tr) =>
+  const teamTransfers = allTransfers.filter((tr) =>
     tr.toClub.toLowerCase().includes(team.name.toLowerCase())
   );
 
-  const relatedNews = NEWS_ARTICLES.filter((a) => a.sport === team.sport).slice(
-    0,
-    4
-  );
+  const relatedNews = articles
+    .filter((a) => a.sport === team.sport)
+    .slice(0, 4);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -89,15 +110,26 @@ export default async function TeamDetailPage({
 
         <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="flex items-start gap-5">
-            <span
-              className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl border-2 border-white/25 font-display text-3xl font-extrabold uppercase text-white shadow-xl"
-              style={{
-                background: `linear-gradient(135deg, ${team.primaryColor}, ${team.secondaryColor})`,
-                textShadow: "0 2px 10px rgba(0,0,0,0.85)",
-              }}
-            >
-              {team.short}
-            </span>
+            {team.logoUrl ? (
+              <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl border border-white/25 bg-white/95 p-2.5 shadow-xl">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={team.logoUrl}
+                  alt={team.name}
+                  className="h-full w-full object-contain"
+                />
+              </span>
+            ) : (
+              <span
+                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl border-2 border-white/25 font-display text-3xl font-extrabold uppercase text-white shadow-xl"
+                style={{
+                  background: `linear-gradient(135deg, ${team.primaryColor}, ${team.secondaryColor})`,
+                  textShadow: "0 2px 10px rgba(0,0,0,0.85)",
+                }}
+              >
+                {team.short}
+              </span>
+            )}
 
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -117,10 +149,14 @@ export default async function TeamDetailPage({
               <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-300">
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5" />
-                  {team.stadium} ({team.city})
+                  {team.stadium}
                 </span>
-                <span>·</span>
-                <span>Kuruluş {team.founded}</span>
+                {team.coach && (
+                  <>
+                    <span>·</span>
+                    <span>Teknik Direktör: {team.coach}</span>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -177,7 +213,7 @@ export default async function TeamDetailPage({
 
           {teamMatches.length === 0 ? (
             <p className="mt-4 text-sm text-[var(--text-muted)]">
-              Bu takım için örnek maç kaydı henüz eklenmedi.
+              Bu takım için henüz kayıtlı maç bulunmuyor.
             </p>
           ) : (
             <div className="mt-4 space-y-3">
@@ -236,7 +272,7 @@ export default async function TeamDetailPage({
 
           {teamTransfers.length === 0 ? (
             <p className="mt-4 text-sm text-[var(--text-muted)]">
-              Bu takım için aktif transfer dedikodusu görünmüyor.
+              Bu takım için aktif transfer kaydı görünmüyor.
             </p>
           ) : (
             <div className="mt-4 space-y-3">
@@ -265,6 +301,33 @@ export default async function TeamDetailPage({
           )}
         </section>
       </div>
+
+      {/* Live Squad (from football-data.org ?part=teams) */}
+      {team.squad.length > 0 && (
+        <section className="mt-8 surface-card rounded-2xl p-6">
+          <h2 className="inline-flex items-center gap-2 font-display text-2xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
+            <Users className="h-5 w-5 text-[var(--primary)]" />
+            <span>Kadro ({team.squad.length} Oyuncu)</span>
+          </h2>
+
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {team.squad.map((p, idx) => (
+              <div
+                key={`${p.name}-${idx}`}
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3"
+              >
+                <p className="text-sm font-bold text-[var(--text-primary)] truncate">
+                  {p.name}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[var(--text-muted)] truncate">
+                  {p.position || "Oyuncu"}
+                  {p.nationality ? ` · ${p.nationality}` : ""}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Team News */}
       <section className="mt-10">
