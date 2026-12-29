@@ -69,9 +69,9 @@ export function HomeFeed({
     : undefined;
 
   const featuredArticle = articles.find((a) => a.featured) ?? articles[0];
-  const sideHighlights = articles
-    .filter((a) => a.slug !== featuredArticle.slug)
-    .slice(0, 3);
+  const sideHighlights = featuredArticle
+    ? articles.filter((a) => a.slug !== featuredArticle.slug).slice(0, 3)
+    : [];
 
   const filteredNews = articles.filter((article) =>
     filter === "tumu" ? true : article.sport === filter
@@ -108,23 +108,27 @@ export function HomeFeed({
                 <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 Bir Pas, Her Şeyi Değiştirebilir
               </span>
-              <SportBadge sport={featuredArticle.sport} inverted />
+              {featuredArticle && <SportBadge sport={featuredArticle.sport} inverted />}
             </div>
 
             <h1 className="mt-3.5 sm:mt-5 font-display text-3xl font-extrabold uppercase leading-[0.98] tracking-tight text-white sm:text-6xl">
-              {featuredArticle.title}
+              {featuredArticle
+                ? featuredArticle.title
+                : "1pasabakar: Futbol, Basketbol & Voleybol"}
             </h1>
 
             <p className="mt-2.5 sm:mt-4 max-w-2xl text-[13px] leading-relaxed text-slate-200 sm:text-base line-clamp-3 sm:line-clamp-none">
-              {featuredArticle.summary}
+              {featuredArticle
+                ? featuredArticle.summary
+                : "Canlı skorlar, puan durumları, gol krallığı, analizler ve mini oyunlar tek ekranda."}
             </p>
 
             <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
               <Link
-                href={`/haber/${featuredArticle.slug}`}
+                href={featuredArticle ? `/haber/${featuredArticle.slug}` : "/maclar"}
                 className="inline-flex items-center gap-2 rounded-full bg-[#54F514] px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-extrabold text-[#05080D] transition-all hover:scale-[1.02] hover:bg-[#70ff38]"
               >
-                <span>Analizi Oku</span>
+                <span>{featuredArticle ? "Analizi Oku" : "Maçları Gör"}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -136,16 +140,18 @@ export function HomeFeed({
               </Link>
             </div>
 
-            <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] sm:text-xs text-slate-300">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-[#00D4FF]" />
-                {featuredArticle.relativeTime} · {featuredArticle.readTime}
-              </span>
-              <span>·</span>
-              <span>{featuredArticle.league}</span>
-              <span>·</span>
-              <span>{featuredArticle.views} görüntülenme</span>
-            </div>
+            {featuredArticle && (
+              <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] sm:text-xs text-slate-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-[#00D4FF]" />
+                  {featuredArticle.relativeTime} · {featuredArticle.readTime}
+                </span>
+                <span>·</span>
+                <span>{featuredArticle.league}</span>
+                <span>·</span>
+                <span>{featuredArticle.views} görüntülenme</span>
+              </div>
+            )}
           </div>
 
           {/* Right: Stacked Top Headlines (desktop only — keeps mobile hero crisp) */}
@@ -392,7 +398,12 @@ export function HomeFeed({
             </div>
 
             <div className="mt-4 divide-y divide-[var(--border)]">
-              {transfers.slice(0, 3).map((tr) => {
+              {transfers.length === 0 ? (
+                <p className="py-2 text-xs text-[var(--text-muted)]">
+                  Yeni transfer kayıtları yakında eklenecek.
+                </p>
+              ) : (
+                transfers.slice(0, 3).map((tr) => {
                 const st = STATUS_LABELS[tr.status];
                 return (
                   <div key={tr.id} className="py-3 first:pt-0 last:pb-0">
@@ -426,7 +437,8 @@ export function HomeFeed({
                     </div>
                   </div>
                 );
-              })}
+              })
+              )}
             </div>
           </section>
 
@@ -435,9 +447,11 @@ export function HomeFeed({
       </div>
 
       {/* EDITORIAL COLUMNS & SPECIAL FEATURES (desktop only) */}
-      <div className="hidden md:block">
-        <ColumnsStrip articles={articles} />
-      </div>
+      {articles.length > 1 && (
+        <div className="hidden md:block">
+          <ColumnsStrip articles={articles} />
+        </div>
+      )}
 
       {/* INSTAGRAM REELS / YOUTUBE SHORTS STRIP (desktop only) */}
       <div className="hidden md:block">
@@ -582,7 +596,7 @@ export function HomeFeed({
             <span>Instagram&apos;da Takip Et</span>
           </a>
           <a
-            href="https://www.youtube.com/@1pasabakartv"
+            href="https://www.youtube.com/@1pasabakar"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-5 py-2.5 text-sm font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--secondary)] hover:text-[var(--secondary)]"

@@ -46,7 +46,7 @@ export const REELS_ITEMS: ReelItem[] = [
     duration: "1:12",
     views: "19,4B",
     tag: "SHORTS",
-    url: "https://www.youtube.com/@1pasabakartv",
+    url: "https://www.youtube.com/@1pasabakar",
   },
   {
     id: "reel-4",

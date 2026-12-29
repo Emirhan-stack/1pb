@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { MatchTicker } from "@/components/MatchTicker";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
+import { CookieBanner } from "@/components/CookieBanner";
 import {
   buildOrganizationJsonLd,
   buildWebsiteJsonLd,
@@ -112,6 +113,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main className="flex-1">{children}</main>
           <SiteFooter />
           <MobileBottomNav />
+          <CookieBanner />
         </ThemeProvider>
       </body>
     </html>

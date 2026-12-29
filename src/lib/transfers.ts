@@ -1,4 +1,3 @@
-import { TRANSFERS } from "@/data/transfers";
 import type { Sport, TransferItem } from "./types";
 import { isSupabaseConfigured, supabaseSelect } from "./supabase";
 
@@ -28,14 +27,14 @@ function formatUpdatedTr(iso: string): string {
 }
 
 export async function getLiveTransfers(): Promise<TransferItem[]> {
-  if (!isSupabaseConfigured()) return TRANSFERS;
+  if (!isSupabaseConfigured()) return [];
 
   const { data, error } = await supabaseSelect<SupabaseTransferRow>(
     "transfers",
     "select=id,player,position,age,sport,from_club,to_club,fee,status,reliability,note,updated_at&order=updated_at.desc&limit=40"
   );
 
-  if (error || !data || data.length === 0) return TRANSFERS;
+  if (error || !data || data.length === 0) return [];
 
   return data.map((row) => ({
     id: row.id,

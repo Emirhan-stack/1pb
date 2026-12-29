@@ -47,7 +47,7 @@ export function SiteFooter() {
                 <span>Instagram</span>
               </a>
               <a
-                href="https://www.youtube.com/@1pasabakartv"
+                href="https://www.youtube.com/@1pasabakar"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--secondary)] hover:text-[var(--secondary)]"
@@ -145,10 +145,23 @@ export function SiteFooter() {
 
         <div className="mt-10 flex flex-col gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 1pasabakar. Tüm hakları saklıdır.</p>
-          <p>
-            Arayüz önizleme sürümü: maç, haber ve transfer kartları canlı API / Supabase
-            bağlanana kadar örnek veriyle gösterilmektedir.
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <Link href="/hakkimizda" className="hover:text-[var(--primary)] transition-colors">
+              Hakkımızda
+            </Link>
+            <Link href="/kunye" className="hover:text-[var(--primary)] transition-colors">
+              Künye
+            </Link>
+            <Link href="/iletisim" className="hover:text-[var(--primary)] transition-colors">
+              İletişim
+            </Link>
+            <Link href="/gizlilik-politikasi" className="hover:text-[var(--primary)] transition-colors">
+              Gizlilik & KVKK
+            </Link>
+            <Link href="/cerez-politikasi" className="hover:text-[var(--primary)] transition-colors">
+              Çerez Politikası
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

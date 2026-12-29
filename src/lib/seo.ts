@@ -39,7 +39,7 @@ export function buildOrganizationJsonLd() {
     slogan: SITE_TAGLINE,
     sameAs: [
       "https://www.instagram.com/1pasabakartv/",
-      "https://www.youtube.com/@1pasabakartv",
+      "https://www.youtube.com/@1pasabakar",
     ],
   };
 }

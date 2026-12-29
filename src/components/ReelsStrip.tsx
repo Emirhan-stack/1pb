@@ -1,9 +1,10 @@
 import { Eye, Play } from "lucide-react";
-import { REELS_ITEMS, type ReelItem } from "@/data/reels";
+import type { ReelItem } from "@/data/reels";
 import { SPORT_META } from "@/data/sports";
 import { InstagramIcon, YouTubeIcon } from "./SocialIcons";
 
-export function ReelsStrip({ items = REELS_ITEMS }: { items?: ReelItem[] }) {
+export function ReelsStrip({ items = [] }: { items?: ReelItem[] }) {
+  if (!items || items.length === 0) return null;
   return (
     <section className="mt-12">
       <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

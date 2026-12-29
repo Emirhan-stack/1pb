@@ -1,4 +1,3 @@
-import { NEWS_ARTICLES } from "@/data/news";
 import type { NewsArticle, Sport } from "./types";
 import { isSupabaseConfigured, supabaseSelect } from "./supabase";
 
@@ -77,15 +76,15 @@ function mapRowToArticle(row: SupabaseArticleRow): NewsArticle {
 }
 
 /**
- * Supabase'ten yayındaki haberleri çeker; henüz yayın yoksa veya bağlantı
- * kurulamazsa yerel NEWS_ARTICLES demo verisiyle kesintisiz birleştirir.
+ * Yalnızca Supabase'te yayında (status = 'published') olan gerçek haberleri
+ * döndürür (demo/örnek haber karıştırmaz).
  */
 export async function getPublishedArticles(): Promise<{
   articles: NewsArticle[];
   source: "supabase" | "demo";
 }> {
   if (!isSupabaseConfigured()) {
-    return { articles: NEWS_ARTICLES, source: "demo" };
+    return { articles: [], source: "supabase" };
   }
 
   const { data, error } = await supabaseSelect<SupabaseArticleRow>(
@@ -93,16 +92,12 @@ export async function getPublishedArticles(): Promise<{
     "select=slug,title,summary,content,sport,category,league,author,cover_url,cover_alt,meta_title,meta_description,focus_keyword,accent_label,status,featured,views,published_at,created_at&status=eq.published&order=published_at.desc.nullslast&limit=40"
   );
 
-  if (error || !data || data.length === 0) {
-    return { articles: NEWS_ARTICLES, source: "demo" };
+  if (error || !data) {
+    return { articles: [], source: "supabase" };
   }
 
-  const live = data.map(mapRowToArticle);
-  const liveSlugs = new Set(live.map((a) => a.slug));
-  const fallbackExtras = NEWS_ARTICLES.filter((a) => !liveSlugs.has(a.slug));
-
   return {
-    articles: [...live, ...fallbackExtras],
+    articles: data.map(mapRowToArticle),
     source: "supabase",
   };
 }

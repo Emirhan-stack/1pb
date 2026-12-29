@@ -1,4 +1,4 @@
-import { REELS_ITEMS, type ReelItem } from "@/data/reels";
+import type { ReelItem } from "@/data/reels";
 import type { Sport } from "./types";
 import { isSupabaseConfigured, supabaseSelect } from "./supabase";
 
@@ -15,14 +15,14 @@ interface SupabaseReelRow {
 }
 
 export async function getLiveReels(): Promise<ReelItem[]> {
-  if (!isSupabaseConfigured()) return REELS_ITEMS;
+  if (!isSupabaseConfigured()) return [];
 
   const { data, error } = await supabaseSelect<SupabaseReelRow>(
     "reels",
     "select=id,title,sport,platform,url,thumbnail_url,duration_label,tag,views_label&order=published_at.desc&limit=8"
   );
 
-  if (error || !data || data.length === 0) return REELS_ITEMS;
+  if (error || !data || data.length === 0) return [];
 
   return data.map((row) => ({
     id: row.id,
@@ -30,7 +30,7 @@ export async function getLiveReels(): Promise<ReelItem[]> {
     subtitle:
       row.platform === "instagram"
         ? "Instagram Reels · @1pasabakartv"
-        : "YouTube Shorts · @1pasabakartv",
+        : "YouTube Shorts · @1pasabakar",
     sport: row.sport,
     platform: row.platform,
     duration: row.duration_label || "0:45",
