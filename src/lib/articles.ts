@@ -12,6 +12,10 @@ interface SupabaseArticleRow {
   league: string;
   author: string;
   cover_url: string | null;
+  cover_alt: string | null;
+  meta_title: string | null;
+  meta_description: string | null;
+  focus_keyword: string | null;
   accent_label: string | null;
   status: "draft" | "published";
   featured: boolean;
@@ -65,6 +69,10 @@ function mapRowToArticle(row: SupabaseArticleRow): NewsArticle {
     views: formatViews(row.views ?? 0),
     accentLabel: row.accent_label || row.category.toUpperCase(),
     coverUrl: row.cover_url ?? undefined,
+    coverAlt: row.cover_alt ?? undefined,
+    metaTitle: row.meta_title ?? undefined,
+    metaDescription: row.meta_description ?? undefined,
+    focusKeyword: row.focus_keyword ?? undefined,
   };
 }
 
@@ -82,7 +90,7 @@ export async function getPublishedArticles(): Promise<{
 
   const { data, error } = await supabaseSelect<SupabaseArticleRow>(
     "articles",
-    "select=slug,title,summary,content,sport,category,league,author,cover_url,accent_label,status,featured,views,published_at,created_at&status=eq.published&order=published_at.desc.nullslast&limit=40"
+    "select=slug,title,summary,content,sport,category,league,author,cover_url,cover_alt,meta_title,meta_description,focus_keyword,accent_label,status,featured,views,published_at,created_at&status=eq.published&order=published_at.desc.nullslast&limit=40"
   );
 
   if (error || !data || data.length === 0) {

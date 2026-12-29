@@ -34,15 +34,18 @@ export async function generateMetadata({
   if (!article) {
     return { title: "Haber bulunamadı" };
   }
+  const seoTitle = article.metaTitle || article.title;
+  const seoDesc = article.metaDescription || article.summary;
   return {
-    title: article.title,
-    description: article.summary,
+    title: seoTitle,
+    description: seoDesc,
+    keywords: article.focusKeyword ? [article.focusKeyword] : undefined,
     alternates: {
       canonical: `/haber/${article.slug}`,
     },
     openGraph: {
-      title: article.title,
-      description: article.summary,
+      title: seoTitle,
+      description: seoDesc,
       type: "article",
       url: absoluteUrl(`/haber/${article.slug}`),
       publishedTime: article.publishedAt,
@@ -51,8 +54,8 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: article.title,
-      description: article.summary,
+      title: seoTitle,
+      description: seoDesc,
     },
   };
 }

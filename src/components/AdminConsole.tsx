@@ -14,6 +14,7 @@ import {
   Plus,
   RefreshCw,
   Rss,
+  Send,
   ShieldCheck,
   Table2,
   Trash2,
@@ -31,7 +32,9 @@ import type { Sport } from "@/lib/types";
 import { AdminAuthBar } from "./AdminAuthBar";
 import { MatchesAdminTab } from "./MatchesAdminTab";
 import { PollAdminTab } from "./PollAdminTab";
+import { PendingReviewsPanel } from "./PendingReviewsPanel";
 import { ReelsAdminTab } from "./ReelsAdminTab";
+import { SeoScoreCard } from "./SeoScoreCard";
 import { SportBadge } from "./SportBadge";
 import { StandingsAdminTab } from "./StandingsAdminTab";
 import { TransferAdminTab } from "./TransferAdminTab";
@@ -47,6 +50,10 @@ interface DraftArticle {
   category: string;
   league: string;
   coverUrl: string;
+  coverAlt?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  focusKeyword?: string;
   sourceUrl: string;
   content: string;
   status: "draft" | "published";
@@ -165,7 +172,10 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
   const [toast, setToast] = useState<{ msg: string; kind: "ok" | "error" } | null>(null);
   const [authSession, setAuthSession] = useState<SupabaseAuthSession | null>(null);
   const [publishingId, setPublishingId] = useState<string | null>(null);
-  const isAdmin = authSession?.user.app_metadata?.role === "admin";
+  const role = authSession?.user.app_metadata?.role;
+  const isAdmin = role === "admin";
+  const isEditor = role === "editor";
+  const hasAccess = isAdmin || isEditor;
 
   // Article editor state
   const [editingArticleId, setEditingArticleId] = useState<string | null>(null);
@@ -176,6 +186,10 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
   const [category, setCategory] = useState("Köşe Yazısı");
   const [league, setLeague] = useState("Süper Lig");
   const [coverUrl, setCoverUrl] = useState("");
+  const [coverAlt, setCoverAlt] = useState("");
+  const [metaTitle, setMetaTitle] = useState("");
+  const [metaDescription, setMetaDescription] = useState("");
+  const [focusKeyword, setFocusKeyword] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [content, setContent] = useState("");
   const [isDraggingImage, setIsDraggingImage] = useState(false);
@@ -224,6 +238,10 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
     setCategory("Köşe Yazısı");
     setLeague("Süper Lig");
     setCoverUrl("");
+    setCoverAlt("");
+    setMetaTitle("");
+    setMetaDescription("");
+    setFocusKeyword("");
     setSourceUrl("");
     setContent("");
   };
@@ -293,9 +311,14 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
         category: art.category,
         league: art.league,
         cover_url: finalCoverUrl || null,
+        cover_alt: art.coverAlt || null,
+        meta_title: art.metaTitle || null,
+        meta_description: art.metaDescription || null,
+        focus_keyword: art.focusKeyword || null,
         source_url: art.sourceUrl || null,
         accent_label: art.category.toUpperCase(),
         status: "published",
+        needs_review: false,
         published_at: new Date().toISOString(),
       },
       authSession.access_token
@@ -323,6 +346,67 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
     showToast(`"${art.title}" canlı yayına alındı!`);
   };
 
+  const handleSubmitDraftForReview = async () => {
+    if (!authSession || !hasAccess) {
+      showToast("Önce yetkili hesabınla giriş yap.", "error");
+      return;
+    }
+    if (!title.trim() || !summary.trim()) {
+      showToast("Başlık ve kısa özet alanları zorunlu.", "error");
+      return;
+    }
+    setPublishingId("editor-submit");
+    let finalCoverUrl = coverUrl.trim();
+    if (finalCoverUrl.startsWith("data:")) {
+      const { publicUrl, error: uploadErr } = await supabaseUploadCoverDataUrl(
+        finalCoverUrl,
+        activeSlug,
+        authSession.access_token
+      );
+      if (uploadErr || !publicUrl) {
+        setPublishingId(null);
+        showToast(uploadErr || "Kapak görseli yüklenemedi.", "error");
+        return;
+      }
+      finalCoverUrl = publicUrl;
+    }
+    const paragraphs = content
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const { error } = await supabaseInsert(
+      "articles",
+      {
+        slug: activeSlug,
+        title: title.trim(),
+        summary: summary.trim(),
+        content: paragraphs.length > 0 ? paragraphs : [summary.trim()],
+        sport,
+        category,
+        league: league.trim() || "Genel",
+        author: authSession.user.email?.split("@")[0] || "1pasabakar Editör",
+        author_id: authSession.user.id,
+        cover_url: finalCoverUrl || null,
+        cover_alt: coverAlt.trim() || null,
+        meta_title: metaTitle.trim() || null,
+        meta_description: metaDescription.trim() || null,
+        focus_keyword: focusKeyword.trim() || null,
+        source_url: sourceUrl.trim() || null,
+        accent_label: category.toUpperCase(),
+        status: "draft",
+        needs_review: true,
+      },
+      authSession.access_token
+    );
+    setPublishingId(null);
+    if (error) {
+      showToast(`Onaya gönderilemedi: ${error}`, "error");
+      return;
+    }
+    resetArticleForm();
+    showToast("Taslak kaydedildi ve admin onayına gönderildi!");
+  };
+
   const handleEditArticle = (art: DraftArticle) => {
     setEditingArticleId(art.id);
     setTitle(art.title);
@@ -332,6 +416,10 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
     setCategory(art.category);
     setLeague(art.league);
     setCoverUrl(art.coverUrl);
+    setCoverAlt(art.coverAlt ?? "");
+    setMetaTitle(art.metaTitle ?? "");
+    setMetaDescription(art.metaDescription ?? "");
+    setFocusKeyword(art.focusKeyword ?? "");
     setSourceUrl(art.sourceUrl);
     setContent(art.content);
     setTab("editor");
@@ -353,6 +441,10 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
       category,
       league: league.trim() || "Genel",
       coverUrl: coverUrl.trim(),
+      coverAlt: coverAlt.trim() || undefined,
+      metaTitle: metaTitle.trim() || undefined,
+      metaDescription: metaDescription.trim() || undefined,
+      focusKeyword: focusKeyword.trim() || undefined,
       sourceUrl: sourceUrl.trim(),
       content: content.trim(),
       status,
@@ -423,8 +515,8 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
     showToast("Başlık editöre alındı — özgünleştirip yayınla!");
   };
 
-  // Giriş yapılmamışsa veya admin yetkisi yoksa SADECE giriş kartını göster
-  if (!authSession || !isAdmin) {
+  // Giriş yapılmamışsa veya admin/editör yetkisi yoksa SADECE giriş kartını göster
+  if (!authSession || !hasAccess) {
     return (
       <AdminAuthBar
         supabaseConfigured={supabaseConfigured}
@@ -472,15 +564,17 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
       <div className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5">
         {(
           [
-            { id: "editor", label: "Haber / Köşe Yazısı", icon: Feather },
-            { id: "rss", label: "RSS Gündem Radarı", icon: Rss },
-            { id: "matches", label: "Maç / Kupa", icon: CalendarDays },
-            { id: "standings", label: "Puan Durumu", icon: Table2 },
-            { id: "transfer", label: "Transfer Radarı", icon: ArrowLeftRight },
-            { id: "reels", label: "Reels / Shorts", icon: PlaySquare },
-            { id: "poll", label: "Anket", icon: MessageSquareText },
+            { id: "editor", label: "Haber / Köşe Yazısı", icon: Feather, allowEditor: true },
+            { id: "rss", label: "RSS Gündem Radarı", icon: Rss, allowEditor: true },
+            { id: "matches", label: "Maç / Kupa", icon: CalendarDays, allowEditor: false },
+            { id: "standings", label: "Puan Durumu", icon: Table2, allowEditor: false },
+            { id: "transfer", label: "Transfer Radarı", icon: ArrowLeftRight, allowEditor: false },
+            { id: "reels", label: "Reels / Shorts", icon: PlaySquare, allowEditor: false },
+            { id: "poll", label: "Anket", icon: MessageSquareText, allowEditor: false },
           ] as const
-        ).map((item) => {
+        )
+          .filter((item) => isAdmin || item.allowEditor)
+          .map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
           return (
@@ -746,21 +840,75 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
               />
             </div>
 
+            {/* SEO Meta Fields */}
+            <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)]/60 p-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary)]">
+                Gelişmiş SEO Ayarları
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={focusKeyword}
+                  onChange={(e) => setFocusKeyword(e.target.value)}
+                  placeholder="Odak anahtar kelime (ör. süper lig derbi)"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                />
+                <input
+                  type="text"
+                  value={coverAlt}
+                  onChange={(e) => setCoverAlt(e.target.value)}
+                  placeholder="Görsel alt yazısı (Google Görseller)"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                />
+              </div>
+              <input
+                type="text"
+                value={metaTitle}
+                onChange={(e) => setMetaTitle(e.target.value)}
+                placeholder="Özel Google başlığı (boşsa haber başlığı kullanılır)"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              />
+              <textarea
+                rows={2}
+                value={metaDescription}
+                onChange={(e) => setMetaDescription(e.target.value)}
+                placeholder="Özel meta açıklama (100–160 karakter ideal, boşsa kısa özet kullanılır)"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              />
+            </div>
+
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => handleSaveArticle("draft")}
                 className="rounded-full border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-5 py-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--secondary)] cursor-pointer"
               >
-                {editingArticleId ? "Taslağı Güncelle" : "Taslak Kaydet"}
+                {editingArticleId ? "Taslağı Güncelle" : "Yerel Taslak Kaydet"}
               </button>
               <button
                 type="button"
-                onClick={() => handleSaveArticle("published")}
-                className="rounded-full bg-[var(--primary)] px-6 py-2.5 text-xs font-extrabold text-[var(--on-primary)] hover:bg-[var(--primary-hover)] cursor-pointer"
+                disabled={publishingId === "editor-submit"}
+                onClick={() => void handleSubmitDraftForReview()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--secondary)]/45 bg-[var(--secondary-soft)] px-5 py-2.5 text-xs font-bold text-[var(--secondary)] hover:bg-[var(--secondary)]/20 disabled:opacity-60 cursor-pointer"
               >
-                {editingArticleId ? "Güncelle & Yayına Al" : "Yayın Listesine Al"}
+                <Send className="h-3.5 w-3.5" />
+                <span>
+                  {publishingId === "editor-submit"
+                    ? "Gönderiliyor..."
+                    : isAdmin
+                      ? "Taslak Olarak DB'ye Kaydet"
+                      : "Admin Onayına Gönder"}
+                </span>
               </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => handleSaveArticle("published")}
+                  className="rounded-full bg-[var(--primary)] px-6 py-2.5 text-xs font-extrabold text-[var(--on-primary)] hover:bg-[var(--primary-hover)] cursor-pointer"
+                >
+                  {editingArticleId ? "Güncelle & Listeye Al" : "Yayın Listesine Al"}
+                </button>
+              )}
             </div>
           </section>
 
@@ -778,10 +926,10 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
                     1pasabakar.com › haber › {activeSlug}
                   </p>
                   <p className="mt-1 text-base font-semibold text-blue-500 dark:text-sky-400 leading-snug">
-                    {title.trim() || "Başlık buraya gelecek"} | 1pasabakar
+                    {(metaTitle || title).trim() || "Başlık buraya gelecek"} | 1pasabakar
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {summary.trim() ||
+                    {(metaDescription || summary).trim() ||
                       "Meta açıklama burada görünür. 120–160 karakter arası özgün bir özet Google tıklama oranını artırır."}
                   </p>
                 </div>
@@ -789,12 +937,30 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={coverUrl}
-                    alt=""
+                    alt={coverAlt || ""}
                     className="h-16 w-16 shrink-0 rounded-xl object-cover border border-[var(--border)]"
                   />
                 )}
               </div>
             </section>
+
+            <SeoScoreCard
+              title={title}
+              metaTitle={metaTitle}
+              metaDescription={metaDescription || summary}
+              slug={activeSlug}
+              focusKeyword={focusKeyword}
+              content={content}
+              coverUrl={coverUrl}
+              coverAlt={coverAlt}
+            />
+
+            {isAdmin && (
+              <PendingReviewsPanel
+                authSession={authSession}
+                onNotify={showToast}
+              />
+            )}
 
             <section className="surface-card rounded-2xl p-5">
               <h3 className="font-display text-xl font-extrabold uppercase tracking-wide text-[var(--text-primary)]">
@@ -854,19 +1020,21 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
                             Gör
                           </a>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => void handlePublishToSupabase(art)}
-                          disabled={publishingId === art.id}
-                          title="Supabase'e Canlı Yayınla"
-                          className="rounded-lg bg-[var(--primary-soft)] px-2 py-1 text-[10px] font-bold text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                          {publishingId === art.id
-                            ? "Yükleniyor..."
-                            : art.syncedLive
-                              ? "Güncelle"
-                              : "Yayınla"}
-                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => void handlePublishToSupabase(art)}
+                            disabled={publishingId === art.id}
+                            title="Supabase'e Canlı Yayınla"
+                            className="rounded-lg bg-[var(--primary-soft)] px-2 py-1 text-[10px] font-bold text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            {publishingId === art.id
+                              ? "Yükleniyor..."
+                              : art.syncedLive
+                                ? "Güncelle"
+                                : "Yayınla"}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleEditArticle(art)}
@@ -1045,28 +1213,28 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
         </section>
       )}
 
-      {/* TAB: Maç / Türkiye Kupası */}
-      {tab === "matches" && (
+      {/* TAB: Maç / Türkiye Kupası (Admin only) */}
+      {isAdmin && tab === "matches" && (
         <MatchesAdminTab authSession={authSession} onNotify={showToast} />
       )}
 
-      {/* TAB: Standings Editor */}
-      {tab === "standings" && (
+      {/* TAB: Standings Editor (Admin only) */}
+      {isAdmin && tab === "standings" && (
         <StandingsAdminTab authSession={authSession} onNotify={showToast} />
       )}
 
-      {/* TAB: Transfer (Live Supabase) */}
-      {tab === "transfer" && (
+      {/* TAB: Transfer (Live Supabase, Admin only) */}
+      {isAdmin && tab === "transfer" && (
         <TransferAdminTab authSession={authSession} onNotify={showToast} />
       )}
 
-      {/* TAB: Reels / Shorts (Live Supabase + Auto-detect) */}
-      {tab === "reels" && (
+      {/* TAB: Reels / Shorts (Live Supabase + Auto-detect, Admin only) */}
+      {isAdmin && tab === "reels" && (
         <ReelsAdminTab authSession={authSession} onNotify={showToast} />
       )}
 
-      {/* TAB: Poll (Live Supabase + Hide/Show) */}
-      {tab === "poll" && (
+      {/* TAB: Poll (Live Supabase + Hide/Show, Admin only) */}
+      {isAdmin && tab === "poll" && (
         <PollAdminTab authSession={authSession} onNotify={showToast} />
       )}
     </div>

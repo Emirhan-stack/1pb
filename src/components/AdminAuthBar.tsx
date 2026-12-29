@@ -41,7 +41,8 @@ export function AdminAuthBar({
     );
   }
 
-  const isAdmin = session?.user.app_metadata?.role === "admin";
+  const role = session?.user.app_metadata?.role;
+  const hasAccess = role === "admin" || role === "editor";
 
   const handleSignIn = async (e: FormEvent) => {
     e.preventDefault();
@@ -64,7 +65,8 @@ export function AdminAuthBar({
     setPassword("");
   };
 
-  if (session && isAdmin) {
+  if (session && hasAccess) {
+    const isAdmin = role === "admin";
     return (
       <div className="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[var(--primary)]/35 p-4">
         <div className="flex items-center gap-3">
@@ -74,11 +76,14 @@ export function AdminAuthBar({
           <div>
             <p className="text-xs font-bold text-[var(--text-primary)]">
               {session.user.email} ·{" "}
-              <span className="text-[var(--primary)]">Admin Yetkili</span>
+              <span className={isAdmin ? "text-[var(--primary)]" : "text-[var(--secondary)]"}>
+                {isAdmin ? "Admin Yetkili" : "Editör Yetkili"}
+              </span>
             </p>
             <p className="text-[11px] text-[var(--text-muted)]">
-              İçerik, puan durumu, Türkiye Kupası, transfer ve video kartları canlı
-              veritabanına bağlı.
+              {isAdmin
+                ? "İçerik, onay bekleyen taslaklar, puan durumu, maç, transfer ve video kartları canlı veritabanına bağlı."
+                : "Taslak oluşturup düzenleyebilir, görsel yükleyip admin onayına gönderebilirsin."}
             </p>
           </div>
         </div>
@@ -110,7 +115,7 @@ export function AdminAuthBar({
           </p>
         </div>
 
-        {session && !isAdmin ? (
+        {session && !hasAccess ? (
           <div className="mt-6 space-y-4 text-center">
             <p className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs font-semibold text-amber-500">
               {session.user.email} hesabında yönetici yetkisi tanımlı değil.

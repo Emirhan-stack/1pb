@@ -19,6 +19,10 @@ export interface NewsArticle {
   views: string;
   accentLabel: string;
   coverUrl?: string;
+  coverAlt?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  focusKeyword?: string;
 }
 
 export interface MatchItem {
