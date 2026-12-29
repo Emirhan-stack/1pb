@@ -34,7 +34,7 @@ import { AdminAuthBar } from "./AdminAuthBar";
 import { EditorsAdminTab } from "./EditorsAdminTab";
 import { MatchesAdminTab } from "./MatchesAdminTab";
 import { PollAdminTab } from "./PollAdminTab";
-import { PendingReviewsPanel } from "./PendingReviewsPanel";
+import { PendingReviewsPanel, type EditableLiveArticle } from "./PendingReviewsPanel";
 import { ReelsAdminTab } from "./ReelsAdminTab";
 import { SeoScoreCard } from "./SeoScoreCard";
 import { SportBadge } from "./SportBadge";
@@ -436,6 +436,37 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
     }
     resetArticleForm();
     showToast("Taslak kaydedildi ve admin onayına gönderildi!");
+  };
+
+  const handleEditLiveArticle = (art: EditableLiveArticle) => {
+    setEditingArticleId(null);
+    setTitle(art.title);
+    setSlugManual(art.slug);
+    setSummary(art.summary);
+    setSport(art.sport);
+    setCategory(art.category);
+    setLeague(art.league);
+    setCoverUrl(art.cover_url ?? "");
+    setCoverAlt(art.cover_alt ?? "");
+    setMetaTitle(art.meta_title ?? "");
+    setMetaDescription(art.meta_description ?? "");
+    setFocusKeyword(art.focus_keyword ?? "");
+    setSourceUrl(art.source_url ?? "");
+    setContent(Array.isArray(art.content) ? art.content.join("\n\n") : "");
+    setTab("editor");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleLiveRemoved = (slug: string, action: "deleted" | "unpublished") => {
+    saveStore({
+      ...store,
+      articles:
+        action === "deleted"
+          ? store.articles.filter((x) => x.slug !== slug)
+          : store.articles.map((x) =>
+              x.slug === slug ? { ...x, syncedLive: false, status: "draft" } : x
+            ),
+    });
   };
 
   const handleEditArticle = (art: DraftArticle) => {
@@ -991,6 +1022,8 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
               <PendingReviewsPanel
                 authSession={authSession}
                 onNotify={showToast}
+                onEditLive={handleEditLiveArticle}
+                onLiveRemoved={handleLiveRemoved}
               />
             )}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, EyeOff, ExternalLink, RefreshCw, Trash2 } from "lucide-react";
+import { CheckCircle2, EyeOff, ExternalLink, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SupabaseAuthSession } from "@/lib/supabase";
 import type { Sport } from "@/lib/types";
@@ -9,6 +9,23 @@ import { SportBadge } from "./SportBadge";
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") ?? "";
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+
+export interface EditableLiveArticle {
+  slug: string;
+  title: string;
+  summary: string;
+  content: string[];
+  sport: Sport;
+  category: string;
+  league: string;
+  cover_url: string | null;
+  cover_alt: string | null;
+  meta_title: string | null;
+  meta_description: string | null;
+  focus_keyword: string | null;
+  source_url: string | null;
+  status: "draft" | "published";
+}
 
 interface ArticleRow {
   id: string;
@@ -26,15 +43,20 @@ interface ArticleRow {
 export function PendingReviewsPanel({
   authSession,
   onNotify,
+  onEditLive,
+  onLiveRemoved,
 }: {
   authSession: SupabaseAuthSession;
   onNotify: (msg: string, kind?: "ok" | "error") => void;
+  onEditLive: (art: EditableLiveArticle) => void;
+  onLiveRemoved?: (slug: string, action: "deleted" | "unpublished") => void;
 }) {
-  const [view, setView] = useState<"draft" | "published">("draft");
+  const [view, setView] = useState<"published" | "draft">("published");
   const [drafts, setDrafts] = useState<ArticleRow[]>([]);
   const [published, setPublished] = useState<ArticleRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
 
   const loadAll = () => {
     setLoading(true);
@@ -45,6 +67,7 @@ export function PendingReviewsPanel({
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${authSession.access_token}`,
         },
+        cache: "no-store",
       }
     )
       .then((res) => (res.ok ? res.json() : []))
@@ -69,6 +92,7 @@ export function PendingReviewsPanel({
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${authSession.access_token}`,
         },
+        cache: "no-store",
       }
     )
       .then((res) => (res.ok ? res.json() : []))
@@ -90,6 +114,37 @@ export function PendingReviewsPanel({
       active = false;
     };
   }, [authSession.access_token]);
+
+  const handleLoadForEdit = async (row: ArticleRow) => {
+    setBusyId(row.id);
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/articles?id=eq.${row.id}&select=slug,title,summary,content,sport,category,league,cover_url,cover_alt,meta_title,meta_description,focus_keyword,source_url,status&limit=1`,
+        {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${authSession.access_token}`,
+          },
+          cache: "no-store",
+        }
+      );
+      if (!res.ok) {
+        onNotify(`Haber yüklenemedi (${res.status})`, "error");
+        return;
+      }
+      const list = (await res.json()) as EditableLiveArticle[];
+      if (!list[0]) {
+        onNotify("Haber bulunamadı.", "error");
+        return;
+      }
+      onEditLive(list[0]);
+      onNotify(`"${row.title}" editöre alındı — düzenleyip güncelleyebilirsin.`);
+    } catch {
+      onNotify("Haber yüklenirken bağlantı hatası.", "error");
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const handleSetStatus = async (row: ArticleRow, nextStatus: "draft" | "published") => {
     setBusyId(row.id);
@@ -124,10 +179,13 @@ export function PendingReviewsPanel({
       if (nextStatus === "published") {
         setDrafts((prev) => prev.filter((r) => r.id !== row.id));
         setPublished((prev) => [{ ...row, status: "published", needs_review: false }, ...prev]);
+        setStatusNote(`"${row.title}" yayına alındı (en geç 30 sn içinde sitede görünür).`);
         onNotify(`"${row.title}" onaylandı ve canlı yayına alındı!`);
       } else {
         setPublished((prev) => prev.filter((r) => r.id !== row.id));
         setDrafts((prev) => [{ ...row, status: "draft", needs_review: false }, ...prev]);
+        onLiveRemoved?.(row.slug, "unpublished");
+        setStatusNote(`"${row.title}" yayından kaldırıldı → Taslaklar sekmesine taşındı (site önbelleği 30 sn içinde yenilenir).`);
         onNotify(`"${row.title}" yayından kaldırıldı (taslağa çekildi).`);
       }
     } catch {
@@ -138,6 +196,11 @@ export function PendingReviewsPanel({
   };
 
   const handleDelete = async (row: ArticleRow) => {
+    const confirmed = window.confirm(
+      `"${row.title}" haberini veritabanından kalıcı olarak silmek istediğine emin misin?`
+    );
+    if (!confirmed) return;
+
     setBusyId(row.id);
     try {
       const res = await fetch(
@@ -147,6 +210,7 @@ export function PendingReviewsPanel({
           headers: {
             apikey: SUPABASE_ANON_KEY,
             Authorization: `Bearer ${authSession.access_token}`,
+            Prefer: "return=representation",
           },
         }
       );
@@ -156,6 +220,8 @@ export function PendingReviewsPanel({
       }
       setDrafts((prev) => prev.filter((r) => r.id !== row.id));
       setPublished((prev) => prev.filter((r) => r.id !== row.id));
+      onLiveRemoved?.(row.slug, "deleted");
+      setStatusNote(`"${row.title}" kalıcı olarak silindi (site en geç 30 sn içinde güncellenir).`);
       onNotify(`"${row.title}" kalıcı olarak silindi.`);
     } catch {
       onNotify("Silme sırasında bağlantı hatası.", "error");
@@ -172,17 +238,6 @@ export function PendingReviewsPanel({
         <div className="inline-flex gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-1">
           <button
             type="button"
-            onClick={() => setView("draft")}
-            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-              view === "draft"
-                ? "bg-[var(--primary)] text-[var(--on-primary)]"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            Taslaklar ({drafts.length})
-          </button>
-          <button
-            type="button"
             onClick={() => setView("published")}
             className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
               view === "published"
@@ -191,6 +246,17 @@ export function PendingReviewsPanel({
             }`}
           >
             Yayındakiler ({published.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("draft")}
+            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+              view === "draft"
+                ? "bg-[var(--primary)] text-[var(--on-primary)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            Taslaklar ({drafts.length})
           </button>
         </div>
 
@@ -204,6 +270,12 @@ export function PendingReviewsPanel({
         </button>
       </div>
 
+      {statusNote && (
+        <p className="mt-3 rounded-xl border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--primary)]">
+          {statusNote}
+        </p>
+      )}
+
       {loading ? (
         <p className="mt-3 text-xs text-[var(--text-muted)]">Yükleniyor...</p>
       ) : rows.length === 0 ? (
@@ -213,7 +285,7 @@ export function PendingReviewsPanel({
             : "Henüz canlıda haber yok."}
         </p>
       ) : (
-        <div className="mt-3 max-h-80 space-y-2.5 overflow-y-auto pr-1">
+        <div className="mt-3 max-h-96 space-y-2.5 overflow-y-auto pr-1">
           {rows.map((row) => (
             <div
               key={row.id}
@@ -243,7 +315,16 @@ export function PendingReviewsPanel({
               <p className="mt-1.5 text-xs font-bold text-[var(--text-primary)] line-clamp-2">
                 {row.title}
               </p>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={busyId === row.id}
+                  onClick={() => void handleLoadForEdit(row)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[10px] font-bold text-[var(--text-primary)] hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-50 cursor-pointer"
+                >
+                  <Pencil className="h-3 w-3" />
+                  <span>Düzenle</span>
+                </button>
                 {row.status === "draft" ? (
                   <button
                     type="button"
@@ -272,7 +353,7 @@ export function PendingReviewsPanel({
                       className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-500 disabled:opacity-50 cursor-pointer"
                     >
                       <EyeOff className="h-3 w-3" />
-                      <span>{busyId === row.id ? "..." : "Yayından Kaldır"}</span>
+                      <span>{busyId === row.id ? "..." : "Kaldır"}</span>
                     </button>
                   </>
                 )}
