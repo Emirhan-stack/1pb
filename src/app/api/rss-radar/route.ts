@@ -178,18 +178,48 @@ const FALLBACK_DRAFTS: RssDraftItem[] = [
   },
 ];
 
-function stripTags(input: string): string {
+function decodeEntities(input: string): string {
   return input
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/<[^>]*>/g, "")
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&#39;|&apos;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&nbsp;/g, " ")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&#(\d+);/g, (_, dec: string) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    });
+}
+
+function stripTags(input: string): string {
+  const cdata = input.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+  // Önce HTML entity'leri çöz (Google News RSS escaped <a href> gönderiyor), sonra tag'leri sil
+  const decoded = decodeEntities(decodeEntities(cdata));
+  return decoded
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\bThe post\b[\s\S]*?\bappeared first on\b[\s\S]*$/i, "")
+    .replace(/https?:\/\/news\.google\.com\/\S+/gi, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function cleanTitle(rawTitle: string): string {
+  return rawTitle
+    .replace(/\s*[-–|]\s*(Transfermarkt|Fanatik|Mackolik\.com|Maçkolik|NTV Spor|Fotomaç|A Spor|Hürriyet|Habertürk|BBC Sport)\s*$/i, "")
+    .trim();
+}
+
+function isNoiseItem(title: string, link: string): boolean {
+  const t = title.toLocaleLowerCase("tr-TR");
+  const l = link.toLowerCase();
+  if (t.includes(", forum,") || l.includes("/forum/")) return true;
+  if (title.length < 12) return true;
+  return false;
 }
 
 function extractTag(block: string, tag: string): string {
@@ -215,19 +245,31 @@ function parseFeedXml(
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/(item|entry)>/gi) ?? [];
   const resolvedSport = meta.sport === "tumu" ? "futbol" : meta.sport;
 
-  for (const [idx, block] of blocks.slice(0, perFeedLimit).entries()) {
-    const title = extractTag(block, "title");
-    if (!title) continue;
+  for (const [idx, block] of blocks.slice(0, perFeedLimit * 2).entries()) {
+    if (items.length >= perFeedLimit) break;
 
+    const rawTitle = extractTag(block, "title");
+    const title = cleanTitle(rawTitle);
     const rawLink =
       extractTag(block, "link") ||
       block.match(/<link[^>]*href="([^"]+)"/i)?.[1] ||
       "";
-    const summary =
+    if (!title || isNoiseItem(rawTitle, rawLink)) continue;
+
+    const rawSummary =
       extractTag(block, "description") ||
       extractTag(block, "summary") ||
       extractTag(block, "media:description") ||
-      "Taslak özeti için bu maddeyi editörde özgünleştirin.";
+      "";
+    // Google News RSS özet yerine sadece başlık kopyasını koyuyor — temiz mesaj göster
+    const summaryIsDuplicate =
+      !rawSummary ||
+      rawSummary.length < 15 ||
+      rawSummary.toLowerCase().includes(title.slice(0, 28).toLowerCase());
+    const summary = summaryIsDuplicate
+      ? `${meta.label} gündem başlığı — kaynağı açıp kendi cümlelerinle özgünleştir.`
+      : rawSummary.slice(0, 220);
+
     const pubDate =
       extractTag(block, "pubDate") ||
       extractTag(block, "updated") ||
@@ -239,7 +281,7 @@ function parseFeedXml(
       sourceId: meta.id,
       source: meta.label,
       title,
-      summary: summary.slice(0, 220),
+      summary,
       link: rawLink,
       imageUrl: extractImage(block),
       pubDate,

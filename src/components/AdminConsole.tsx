@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Table2,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import { useRef, useState, useSyncExternalStore, type DragEvent } from "react";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/supabase";
 import type { Sport } from "@/lib/types";
 import { AdminAuthBar } from "./AdminAuthBar";
+import { EditorsAdminTab } from "./EditorsAdminTab";
 import { MatchesAdminTab } from "./MatchesAdminTab";
 import { PollAdminTab } from "./PollAdminTab";
 import { PendingReviewsPanel } from "./PendingReviewsPanel";
@@ -39,7 +41,7 @@ import { SportBadge } from "./SportBadge";
 import { StandingsAdminTab } from "./StandingsAdminTab";
 import { TransferAdminTab } from "./TransferAdminTab";
 
-type AdminTab = "editor" | "rss" | "matches" | "standings" | "transfer" | "reels" | "poll";
+type AdminTab = "editor" | "rss" | "matches" | "standings" | "transfer" | "reels" | "poll" | "editors";
 
 interface DraftArticle {
   id: string;
@@ -166,11 +168,40 @@ interface AdminConsoleProps {
   supabaseConfigured: boolean;
 }
 
+const SESSION_STORAGE_KEY = "1pb-admin-session-v1";
+let cachedSessionRaw: string | null = null;
+let cachedSessionVal: SupabaseAuthSession | null = null;
+
+function readSavedSession(): SupabaseAuthSession | null {
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    if (raw === cachedSessionRaw) return cachedSessionVal;
+    cachedSessionRaw = raw;
+    if (!raw) {
+      cachedSessionVal = null;
+      return null;
+    }
+    const parsed = JSON.parse(raw) as SupabaseAuthSession;
+    if (parsed?.access_token && parsed?.expires_at > Date.now()) {
+      cachedSessionVal = parsed;
+      return parsed;
+    }
+    window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    cachedSessionVal = null;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
   const store = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_STORE);
+  const savedSession = useSyncExternalStore(subscribe, readSavedSession, () => null);
   const [tab, setTab] = useState<AdminTab>("editor");
   const [toast, setToast] = useState<{ msg: string; kind: "ok" | "error" } | null>(null);
-  const [authSession, setAuthSession] = useState<SupabaseAuthSession | null>(null);
+  const [manualSession, setManualSession] = useState<SupabaseAuthSession | null | undefined>(undefined);
+  const authSession = manualSession === undefined ? savedSession : manualSession;
+  const setAuthSession = (next: SupabaseAuthSession | null) => setManualSession(next);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const role = authSession?.user.app_metadata?.role;
   const isAdmin = role === "admin";
@@ -571,6 +602,7 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
             { id: "transfer", label: "Transfer Radarı", icon: ArrowLeftRight, allowEditor: false },
             { id: "reels", label: "Reels / Shorts", icon: PlaySquare, allowEditor: false },
             { id: "poll", label: "Anket", icon: MessageSquareText, allowEditor: false },
+            { id: "editors", label: "Editörler", icon: Users, allowEditor: false },
           ] as const
         )
           .filter((item) => isAdmin || item.allowEditor)
@@ -1174,18 +1206,18 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
               {rssItems.map((item) => (
                 <article
                   key={item.id}
-                  className="flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4"
+                  className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <SportBadge sport={item.sport} compact />
-                    <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                    <span className="truncate text-[11px] font-semibold text-[var(--text-muted)]">
                       {item.source}
                     </span>
                   </div>
-                  <h3 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
+                  <h3 className="mt-2 break-words font-display text-xl font-bold text-[var(--text-primary)]">
                     {item.title}
                   </h3>
-                  <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+                  <p className="mt-1.5 break-words line-clamp-3 text-xs text-[var(--text-secondary)]">
                     {item.summary}
                   </p>
                   <div className="mt-auto flex items-center justify-between gap-2 pt-4">
@@ -1236,6 +1268,11 @@ export function AdminConsole({ supabaseConfigured }: AdminConsoleProps) {
       {/* TAB: Poll (Live Supabase + Hide/Show, Admin only) */}
       {isAdmin && tab === "poll" && (
         <PollAdminTab authSession={authSession} onNotify={showToast} />
+      )}
+
+      {/* TAB: Editors (Live Supabase Edge Function, Admin only) */}
+      {isAdmin && tab === "editors" && (
+        <EditorsAdminTab authSession={authSession} onNotify={showToast} />
       )}
     </div>
   );

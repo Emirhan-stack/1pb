@@ -20,6 +20,7 @@ export function AdminAuthBar({
 }: AdminAuthBarProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +63,18 @@ export function AdminAuthBar({
       return;
     }
     onSessionChange(nextSession);
+    try {
+      if (rememberMe) {
+        window.localStorage.setItem(
+          "1pb-admin-session-v1",
+          JSON.stringify(nextSession)
+        );
+      } else {
+        window.localStorage.removeItem("1pb-admin-session-v1");
+      }
+    } catch {
+      // storage inaccessible
+    }
     setPassword("");
   };
 
@@ -90,7 +103,14 @@ export function AdminAuthBar({
 
         <button
           type="button"
-          onClick={() => onSessionChange(null)}
+          onClick={() => {
+            try {
+              window.localStorage.removeItem("1pb-admin-session-v1");
+            } catch {
+              // ignore
+            }
+            onSessionChange(null);
+          }}
           className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 py-1.5 text-xs font-bold text-[var(--text-secondary)] hover:text-rose-500 cursor-pointer"
         >
           <LogOut className="h-3.5 w-3.5" />
@@ -158,6 +178,16 @@ export function AdminAuthBar({
                 className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
               />
             </div>
+
+            <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="h-3.5 w-3.5 rounded accent-[var(--primary)]"
+              />
+              <span>Bu cihazda beni hatırla</span>
+            </label>
 
             {error && (
               <p className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500">
